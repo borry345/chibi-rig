@@ -780,4 +780,46 @@ public class EditorSessionTests
         Assert.Null(s.Animation!.FindBoneTrack("arm", BoneProp.Scale));
         Assert.Equal(2, s.Animation!.FindBoneTrack("arm", BoneProp.Rotate)!.Keys.Count);
     }
+
+    [Fact]
+    public void 손_뼈를_만들면_손_그림들이_옮겨_붙고_모습은_그대로예요()
+    {
+        // 아래로 늘어진 아래팔(팔꿈치 50,50) 끝에 손(46,90)-(54,100). 주먹은 바꿔 끼우는 그림.
+        var c = new ChibiCharacter { Name = "t", CanvasWidth = 120, CanvasHeight = 120 };
+        c.Bones.Add(new Bone { Name = "root", Parent = null, PivotX = 50, PivotY = 110 });
+        c.Bones.Add(new Bone { Name = "forearm_l", Parent = "root", PivotX = 50, PivotY = 50 });
+        c.Attachments["forearm_l"] = TestArt.Region("forearm_l", "forearm_l", 46, 50, 8, 40, SKColors.Gray);
+        c.Attachments["hand_l"] = TestArt.Region("hand_l", "forearm_l", 46, 90, 8, 10, SKColors.Yellow);
+        c.Attachments["hand_l/fist"] = TestArt.Region("hand_l/fist", "forearm_l", 46, 90, 8, 8, SKColors.Orange);
+        c.Slots.Add(new Slot { Name = "hand_l", Attachment = "hand_l" });
+        c.Slots.Add(new Slot { Name = "forearm_l", Attachment = "forearm_l" });
+        c.Swaps["hand_l"] = new() { ["default"] = new() { ["hand_l"] = "hand_l" }, ["fist"] = new() { ["hand_l"] = "hand_l/fist" } };
+        string dir = TestArt.TempFolder();
+        foreach (var a in c.Attachments.Values)
+        {
+            using var bmp = SKBitmap.FromImage(a.Texture!);
+            TestArt.SavePng(bmp, Path.Combine(dir, a.Image));
+        }
+        using var before = ChibiRenderer.RenderToBitmap(c, ChibiPose.Setup(c), 120, 120);
+
+        Assert.Equal(1, HandBones.Add(c, dir));             // 오른손은 없어서 왼손만
+        c.Validate();
+        var hand = c.Bones[c.BoneIndex("hand_l")];
+        Assert.Equal("forearm_l", hand.Parent);
+        Assert.Equal(50, hand.PivotX, 1);
+        Assert.InRange(hand.PivotY, 90, 96);                 // 손 그림이 시작되는 곳(손목)
+        Assert.Equal("hand_l", c.Attachments["hand_l"].Bone);
+        Assert.Equal("hand_l", c.Attachments["hand_l/fist"].Bone);
+        Assert.Equal("forearm_l", c.Attachments["forearm_l"].Bone);   // 팔은 그대로
+        Assert.Equal(0, HandBones.Add(c, dir));             // 다시 불러도 그대로
+
+        using var after = ChibiRenderer.RenderToBitmap(c, ChibiPose.Setup(c), 120, 120);
+        Assert.Equal(before.Bytes, after.Bytes);            // 기본 자세는 똑같이 보여요
+
+        var pose = ChibiPose.Setup(c);                      // 손 뼈만 돌리면 손만 움직여요
+        pose.Bones[c.BoneIndex("hand_l")].Rotate = 90;
+        using var turned = ChibiRenderer.RenderToBitmap(c, pose, 120, 120);
+        Assert.Equal(SKColors.Gray, turned.GetPixel(50, 70));
+        Assert.NotEqual(SKColors.Yellow, turned.GetPixel(50, 98));
+    }
 }

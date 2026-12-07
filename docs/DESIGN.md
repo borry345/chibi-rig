@@ -63,7 +63,8 @@
 | 뿌리 | `root` | 없음 | 발밑 가운데. 전체 이동·좌우 반전의 기준 |
 | 몸 | `body` | `root` | 엉덩이 높이 |
 | 머리 | `head` | `body` | |
-| 팔 | `upperarm_l/r`, `forearm_l/r` | `body`, 상박 | 손은 뼈 없이 갈아 끼움 |
+| 팔 | `upperarm_l/r`, `forearm_l/r` | `body`, 상박 | |
+| 손 | `hand_l/r` | 아래팔 | [사용자 요청 2026-12-08] 기준점 = 손목. 손 칸의 그림(기본 손 + 갈아 끼우는 손)이 모두 이 뼈에 붙어요. 소매는 아래팔에 그대로. 손만 돌리거나 뒤집을 때 써요 |
 | 다리 | `thigh_l/r`, `shin_l/r` | `body`, 허벅지 | |
 | 머리카락 체인 | `hair_<이름>_<l/r/c>_<번호>` | `head` | 예: `hair_tail_l_1..3`, `hair_front_c_1..2`, `hair_back_c_1..2` |
 | 의상 체인 | `cloth_<이름>_<l/r/c>_<번호>` | 붙는 몸 뼈 | 예: `cloth_skirt_l_1..2` |
@@ -74,6 +75,7 @@
 - 불러올 때 옛 이름을 자동으로 바꿔요.
   - `tail_left_root/mid/tip` → `hair_tail_l_1/2/3`, `tail_right_*` → `hair_tail_r_*`
   - `tail_l_N` → `hair_tail_l_N`, `tail_r_N` → `hair_tail_r_N`
+  - 손 뼈는 입력에 없어서 불러올 때 만들어요(`HandBones.Add`): 손목 = 팔꿈치에서 손 그림 가운데로 가는 선 위에서 손 그림이 시작되는 곳(3px 안쪽). 이미 불러온 캐릭터는 `Cli hands <폴더>`. 손 뼈에 키가 없으면 전과 똑같이 보여요.
   - 몸 뼈 10개는 그대로. `body` 의 부모로 `root` 를 새로 만들어요(위치: x = `body` 기준점 x, y = 보이는 그림의 맨 아래).
 
 ## 6. 프로젝트 구조 (.NET 8)

@@ -11,7 +11,7 @@
 |---|---|
 | 단계 | **단계 1~10 을 만들었어요**(`DESIGN.md` 15장). 지금은 사용자가 편집기와 공용 동작을 써 보고 주는 의견을 반영하는 때예요 ✋ |
 | 설계 문서 | `docs/DESIGN.md`. 사용자는 "추천대로 진행"이라고 했고, 문서 전체를 읽고 승인한 것은 아니에요 |
-| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**105개 통과**) |
+| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**106개 통과**) |
 | 공용 동작 | 43종. `examples/animations/`, 만드는 스크립트 `tools/gen_motions.py`(동작을 고칠 때는 스크립트를 고치고 다시 만들어요). 설명은 `DESIGN.md` 18장 |
 | 확인 이미지 | `samples/_check/`(커밋 안 함): `motions/`(동작 시트, 미쿠·테토 × 43종 + 이펙트 싱크 2장 + `박수_네가지.png`), `editor3/`·`editor4/`(편집기 스크린샷, `editor4` 가 최신: 그리는 순서). 불러온 캐릭터는 `samples/_imported/miku`, `teto` |
 | 저장소 | git 저장소로 만들고 첫 커밋을 했어요(2026-12-07, 사용자 요청). 푸시는 아직 안 했어요. 원격: `https://github.com/borry345/chibi-rig` [사용자] |
@@ -33,7 +33,8 @@
 - **표정 파츠별 바꾸기**: `face.eyes`·`face.brows`·`face.mouth`·`face.blush` … 묶음을 불러올 때 만들어요(이미 불러온 캐릭터는 `ChibiRig.Cli parts <폴더>`). 표정 위에 덮어써요 (`DESIGN.md` 8장). 확인 이미지 `samples/_check/표정_파츠별.png`
 - **그림 더하기·파일 바꾸기**: "그림 바꾸기" 줄의 `+`(두 모드, 애니메이트에서는 키도 넣음), 설정의 "그림 파일 바꾸기…"·"새 그림 더하기…" (`DESIGN.md` 12.9). 등록·파일 바꾸기는 설정, 애니메이트에는 더하기 단추만 [사용자]
 - **좌우 뒤집기**: 애니메이트에서 뼈를 고르면 "이 뼈 좌우 뒤집기" 단추. 크기 X 부호 키 + 제자리에 있게 보정한 회전 키(뒤의 회전 키도 같이 옮김). 보정 각도는 그림에서 자동으로 구해요(`EditorSession.RestLean`). 확인 이미지 `samples/_check/뒤집기_제자리_비교.png`
-- 확인: 시험 105개 통과, 스크린샷 `samples/_check/editor4/`, 창 띄워 보기 종료 코드 0. 진짜 마우스(행 끌기·더블클릭)는 사람 손으로 안 눌러 봤어요.
+- **손 뼈 `hand_l/r`**: 불러올 때 만들어요(`HandBones.Add`, `DESIGN.md` 5장). 이미 불러온 캐릭터는 `Cli hands <폴더>`. `samples/_imported/miku` 에 적용함(뼈 27개, 전후 그림 같음). 테토 샘플은 손 그림이 없어 안 만들어져요. 확인 이미지 `samples/_check/손뼈_뒤집기_비교.png`
+- 확인: 시험 106개 통과, 스크린샷 `samples/_check/editor4/`, 창 띄워 보기 종료 코드 0. 진짜 마우스(행 끌기·더블클릭)는 사람 손으로 안 눌러 봤어요.
 
 - `clap` 다시 만듦: 사용자가 편집기로 잡은 자세(`samples/_imported/miku/animations/clap tmp init.json`, 사용자 파일이라 그대로 둠)를 다듬어 `clap_init`·`clap`·`sit_clap_init`·`sit_clap` 으로. 사용자 확인을 기다려요 ✋
 
@@ -46,7 +47,6 @@
 3. 미쿠·테토 몸 파츠를 같게 맞추기. 그 전에는 테토에서 다리를 뒤집는 순간이 조금 튀어요
 4. 이펙트가 머리를 따라가야 하면 재생기에 머리 위치를 알려 주는 함수 더하기(지금은 없어요)
 5. 사용자에게 물어 둔 것: `work`·`hum`·`stretch` 의 발도 다른 앉은 자세처럼 앞을 보게 둘지, 이펙트 한 장에 1/12초가 앱과 맞는지 ✋
-6. 사용자가 정할 것 ✋ (2026-12-08 에 물음): 손에 뼈를 따로 둘지(지금은 손 그림이 아래팔 뼈에 붙어 있어 손만 뒤집을 수 없어요. 불러오기 규칙과 이미 불러온 캐릭터에 영향)
 7. 푸시는 사용자가 요청할 때
 8. 뒤 후보(`DESIGN.md` 17장·12.1): 메시 점 손으로 고치기, IK, 곡선 그래프, 뼈 여러 개 고르기, 스프라이트 시트, 사용자 WPF 앱에 붙이기
 
