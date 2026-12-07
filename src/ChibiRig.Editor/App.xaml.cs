@@ -14,6 +14,13 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // 드롭다운에서 마우스가 맨 위·맨 아래의 반쯤 보이는 항목에 닿으면 목록이 저절로 밀려 올라가요. 불편해서 꺼요(사용자 요청 2026-12-08).
+        // 마우스가 올라간 항목이 "나를 보이게 해 줘"라고 할 때만 막아요. 키보드로 옮길 때와 열 때 고른 항목으로 가는 것은 그대로예요.
+        EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ComboBoxItem), FrameworkElement.RequestBringIntoViewEvent,
+            new RequestBringIntoViewEventHandler((sender, ev) =>
+            {
+                if (sender is System.Windows.Controls.ComboBoxItem { IsMouseOver: true }) ev.Handled = true;
+            }));
         var args = e.Args;
         int shot = Array.IndexOf(args, "--screenshot");
         if (shot >= 0)
@@ -104,6 +111,14 @@ public partial class App : Application
         var view = new EditorView();
         if (Arg(args, "--open") is { } folder) view.Open(folder);
         view.SetMode(mode == "animate" ? EditorMode.Animate : EditorMode.Setup);
+        // 검증용: --side left (옆 패널을 왼쪽으로), --dock-top 탭 / --dock-bottom 탭 (탭을 위·아래 칸으로), --panel 탭 (그 탭 보이기)
+        if (Arg(args, "--side") == "left") view.SetLayout(new DockLayout { Left = true });
+        for (int i = 0; i + 1 < args.Length; i++)
+        {
+            if (args[i] == "--dock-top") view.MovePanel(args[i + 1], true);
+            else if (args[i] == "--dock-bottom") view.MovePanel(args[i + 1], false);
+            else if (args[i] == "--panel") view.ShowPanel(args[i + 1]);
+        }
         string show = Arg(args, "--show") ?? "";
         view.SetView(mesh: show.Contains("mesh"), weights: show.Contains("weights"), flip: show.Contains("flip"));
         if (view.Session is { } s)

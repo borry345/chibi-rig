@@ -46,6 +46,7 @@ public partial class EditorView : UserControl
         InitializeComponent();
         PreviewKeyDown += OnPreviewKeyDown;
         Timeline.ExtentChanged += SyncTimeScroll;
+        SidePanel.SideToggleRequested += OnSideToggle;
         Loaded += (_, _) =>
         {
             _clock.Restart();
@@ -757,33 +758,104 @@ public partial class EditorView : UserControl
 
     // ───────────────────────── 속성 패널 ─────────────────────────
 
+    /// <summary>지금 채우는 탭. Header·Row·Buttons 같은 도우미가 여기에 더해요.</summary>
+    private StackPanel _panel = null!;
+
     private void BuildProps()
     {
         PropPanel.Children.Clear();
+        SwapPanel.Children.Clear();
+        CommonPanel.Children.Clear();
+        _panel = PropPanel;
         var s = Session;
-        if (s == null) return;
+        if (s == null)
+        {
+            Hint("캐릭터 폴더를 열면 여기에 나와요.");
+            return;
+        }
+        // "속성" 탭: 고른 뼈·그림·키에 하는 일
         if (s.Mode == EditorMode.Setup)
         {
             if (s.Slot != null) BuildImageProps(s);
             else if (s.Bone != null) BuildBoneProps(s);
-            else BuildCommonProps(s);
         }
         else
         {
-            // 애니메이트: 고른 뼈·그림에 하는 일(뒤집기·그리는 순서)이 맨 위, 그다음 그림 바꾸기(패널을 내려야 보이면 찾기 어려워요).
             BuildOrderProps(s);
-            BuildSwapProps(s);
             BuildKeyProps(s);
-            BuildCommonOffProps(s);
-            return;
         }
+        if (PropPanel.Children.Count == 0)
+        {
+            Header("속성");
+            Hint(s.Mode == EditorMode.Setup ? "뼈나 그림을 고르면 그것의 값이 여기에 나와요." : "뼈나 그림을 고르면 뒤집기·그리는 순서가, 키를 고르면 키 곡선이 여기에 나와요.");
+        }
+        // "그림 바꾸기" 탭
+        _panel = SwapPanel;
         BuildSwapProps(s);
+        if (SwapPanel.Children.Count == 0)
+        {
+            Header("그림 바꾸기 (표정·손)");
+            Hint("이 캐릭터에는 바꿔 끼울 그림이 없어요.");
+        }
+        // "공통 동작" 탭: 설정에서는 이 캐릭터의 공통 동작, 애니메이트에서는 이 동작 동안 끌 것
+        _panel = CommonPanel;
+        if (s.Mode == EditorMode.Setup) BuildCommonProps(s);
+        else BuildCommonOffProps(s);
+        if (CommonPanel.Children.Count == 0)
+        {
+            Header("공통 동작");
+            Hint(s.Mode == EditorMode.Setup ? "공통 동작이 없어요." : "동작을 고르면 그 동작 동안 끌 공통 동작을 정할 수 있어요.");
+        }
+        _panel = PropPanel;
     }
 
-    private void Header(string text) => PropPanel.Children.Add(new TextBlock { Text = text, Style = (Style)Application.Current.Resources["Header"] });
+    // ───────────────────────── 옆 패널 배치 ─────────────────────────
+
+    /// <summary>지금 배치(탭 자리·좌우·크기). 창을 닫을 때 저장해요.</summary>
+    public DockLayout CaptureLayout()
+    {
+        var l = SidePanel.Capture();
+        if (SidePanel.ActualWidth >= 230) l.Width = SidePanel.ActualWidth;
+        return l;
+    }
+
+    public void SetLayout(DockLayout layout)
+    {
+        SidePanel.SetLayout(layout);
+        ApplySide();
+    }
+
+    /// <summary>검증용: 탭 보이기·옮기기.</summary>
+    public void ShowPanel(string id) => SidePanel.Activate(id);
+
+    public void MovePanel(string id, bool toTop) => SidePanel.Move(id, toTop);
+
+    private void OnSideToggle()
+    {
+        var l = CaptureLayout();
+        l.Left = !l.Left;
+        SidePanel.SetLayout(l);
+        ApplySide();
+    }
+
+    /// <summary>옆 패널을 왼쪽이나 오른쪽 열에 놓아요.</summary>
+    private void ApplySide()
+    {
+        var l = SidePanel.Layout;
+        var (panelCol, canvasCol) = l.Left ? (ColA, ColB) : (ColB, ColA);
+        // 열 최소 너비 때문에 잠깐 어긋나지 않게 캔버스 열부터
+        canvasCol.MinWidth = 320;
+        canvasCol.Width = new GridLength(1, GridUnitType.Star);
+        panelCol.MinWidth = 230;
+        panelCol.Width = new GridLength(l.Width);
+        Grid.SetColumn(SidePanel, l.Left ? 0 : 2);
+        Grid.SetColumn(CanvasArea, l.Left ? 2 : 0);
+    }
+
+    private void Header(string text) => _panel.Children.Add(new TextBlock { Text = text, Style = (Style)Application.Current.Resources["Header"] });
 
     private void Hint(string text) =>
-        PropPanel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDim"), Margin = new Thickness(0, 2, 0, 6) });
+        _panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Res("TextDim"), Margin = new Thickness(0, 2, 0, 6) });
 
     private void Row(string label, params UIElement[] controls)
     {
@@ -810,7 +882,7 @@ public partial class EditorView : UserControl
         }
         Grid.SetColumn(content, 1);
         grid.Children.Add(content);
-        PropPanel.Children.Add(grid);
+        _panel.Children.Add(grid);
     }
 
     private static TextBox Box(string value, Action<string> commit)
@@ -860,7 +932,7 @@ public partial class EditorView : UserControl
     {
         var panel = new WrapPanel();
         foreach (var b in buttons) panel.Children.Add(b);
-        PropPanel.Children.Add(panel);
+        _panel.Children.Add(panel);
     }
 
     /// <summary>슬라이더 + 값. 놓았을 때 commit.</summary>
@@ -966,7 +1038,7 @@ public partial class EditorView : UserControl
             DockPanel.SetDock(scaleBox, Dock.Right);
             line.Children.Add(scaleBox);
             line.Children.Add(check);
-            PropPanel.Children.Add(line);
+            _panel.Children.Add(line);
         }
         Hint("오른쪽 숫자는 세기(1 = 그대로)예요. 뼈나 그림을 고르면 그 속성이 여기에 보여요.");
     }
@@ -1022,7 +1094,7 @@ public partial class EditorView : UserControl
         Hint("가중치 = 메시의 각 부분이 어느 뼈를 얼마나 따라가는지예요. 보려면 뼈를 고르고 위 막대의 '가중치'를 켜요(빨갈수록 많이 따라감). 원하는 곳만 고치려면 '가중치 칠하기'.");
         if (gen.Manual)
         {
-            PropPanel.Children.Add(new TextBlock
+            _panel.Children.Add(new TextBlock
             {
                 Text = "손으로 칠한 가중치예요. 뼈를 옮기거나 휘는 폭을 바꿔도 다시 계산하지 않아요. (체인·격자 간격을 바꾸면 칠한 것이 없어져요)",
                 TextWrapping = TextWrapping.Wrap, Foreground = Res("Warn"), Margin = new Thickness(0, 2, 0, 2),
@@ -1280,7 +1352,7 @@ public partial class EditorView : UserControl
             string motionName = motion.Name;
             var check = new CheckBox { Content = MotionLabel(motionName) + " 끄기", IsChecked = anim.CommonOff.Contains(motionName), Margin = new Thickness(0, 3, 0, 3) };
             check.Click += (_, _) => Try(() => doc.SetCommonOff(an, motionName, check.IsChecked == true));
-            PropPanel.Children.Add(check);
+            _panel.Children.Add(check);
         }
     }
 }

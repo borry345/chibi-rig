@@ -347,14 +347,27 @@ A["nod"] = anim("nod", 1.4, False, [(0, {}), (0.2, {"head": 9, "body": 2}), (0.4
                                    (0.95, {"head": -2}), (1.4, {})], swaps={"face": [(0, "smile")]}, off=["blink"])
 
 # clap: 가슴 앞에 두 손을 모으고 잔박수
-# 사용자가 편집기로 잡은 자세(2026-12-08)를 다듬은 것: 두 아래팔을 뒤집어 턱 아래로 접고, 손을 가슴 앞에서 작게 여닫아요.
+# 사용자가 편집기로 잡은 자세(2026-12-08)를 다듬은 것: 두 아래팔을 턱 아래로 접고, 손을 가슴 앞에서 작게 여닫아요.
+# 손만 뒤집어요(손 뼈 hand_l/r, 사용자 요청 2026-12-08). 소매는 안 뒤집어요.
 # 팔과 손은 동작 동안 맨 앞에 그려요(오른팔은 원래 몸 뒤에 있어요).
-LEAN_FL, LEAN_FR = 46, -51          # 아래팔을 뒤집었을 때 서 있는 그림과 겹치는 각도(미쿠 그림에 맞춰 잰 값)
-FLIP_FORE = {"forearm_l.s": [-1, 1], "forearm_r.s": [-1, 1]}
+LEAN_FL, LEAN_FR = 46, -51          # 아래팔 그림이 기운 각도의 두 배(미쿠 그림에 맞춰 잰 값). 손을 아래팔 축으로 뒤집을 때 손 뼈의 회전
+HAND_L0, HAND_R0 = 48, -76          # 손을 제자리에서 뒤집을 때 손 뼈의 회전(편집기의 "이 뼈 좌우 뒤집기"가 넣는 값)
+# 손을 소매 밖으로 당겨요(아래팔 방향으로. 소매에 가려 잘 안 보여서, 사용자 요청 2026-12-08): 왼손 10px, 오른손 18px
+FLIP_HAND = {"hand_l.s": [-1, 1], "hand_r.s": [-1, 1], "hand_l": LEAN_FL, "hand_r": LEAN_FR,
+             "hand_l.t": [-5.4, 8.4], "hand_r.t": [11.3, 14.0]}
+FLIP_HAND0 = {"hand_l.s": [-1, 1], "hand_r.s": [-1, 1], "hand_l": HAND_L0, "hand_r": HAND_R0, "hand_l.t": [0, 0], "hand_r.t": [0, 0]}
 CLAP_SLOTS = ["hand_l", "forearm_l", "cloth_lower_l", "hand_r", "forearm_r", "cloth_lower_r"]
-CLAP_C = P(FLIP_FORE, {"upperarm_l": -8, "forearm_l": -85, "upperarm_r": -22, "forearm_r": -245, "forearm_r.t": [0, 25]})   # 손이 맞닿음
-CLAP_O = P(FLIP_FORE, {"upperarm_l": -10, "forearm_l": -99, "upperarm_r": -20, "forearm_r": -231, "forearm_r.t": [0, 25]})  # 조금 벌림
-CLAP_W = P(FLIP_FORE, {"upperarm_l": -14, "forearm_l": -118, "upperarm_r": -15, "forearm_r": -212, "forearm_r.t": [0, 25]})  # 치기 전에 크게 벌림
+
+
+def clap_arms(ul, fl, ur, fr, snap):
+    """snap: 손목 스냅(도). + 면 두 손이 서로 쪽으로 꺾이고(칠 때), - 면 뒤로 젖혀져요(벌릴 때)."""
+    return P(FLIP_HAND, {"upperarm_l": ul, "forearm_l": fl - LEAN_FL, "upperarm_r": ur, "forearm_r": fr - LEAN_FR, "forearm_r.t": [0, 25],
+                         "hand_l": LEAN_FL + snap, "hand_r": LEAN_FR - snap})
+
+
+CLAP_C = clap_arms(-8, -97, -22, -233, 10)      # 손이 맞닿음
+CLAP_O = clap_arms(-11, -118, -19, -212, -15)   # 조금 벌림
+CLAP_W = clap_arms(-15, -136, -14, -194, -20)   # 치기 전에 크게 벌림
 CLAP_FACE = {"face": [(0, "smile")], "hand_l": [(0, "default")], "hand_r": [(0, "default")]}
 
 
@@ -376,16 +389,15 @@ def clap_init(name, start, first, y0, base):
                 orders={s: [(0.12, "front")] for s in CLAP_SLOTS})
 
 
-# 서서: stand 의 첫 자세를 아래팔만 뒤집은 채로 같은 자리에 오게 적은 것에서 시작해요
+# 서서: stand 의 첫 자세에서 손만 제자리에서 뒤집은 것에서 시작해요
 A["clap"], c0 = clap_loop("clap", {}, 0)
-st = P(STAND0, FLIP_FORE, {"forearm_l": LEAN_FL + STAND0.get("forearm_l", 0), "forearm_r": LEAN_FR + STAND0.get("forearm_r", 0),
-                           "forearm_r.t": [0, 0]})
+st = P(STAND0, FLIP_HAND0, {"forearm_r.t": [0, 0]})
 A["clap_init"] = clap_init("clap_init", st, c0, 0, {})
 
 # 앉아서: sit 의 첫 자세에서 시작. sit 은 위팔(_l)을 뒤집어 쓰니까, 같은 자리에 오는 안 뒤집은 값으로 바꿔 적어요
 A["sit_clap"], c0 = clap_loop("sit_clap", SEAT, 70)
-st = P(SIT0, FLIP_FORE, {"upperarm_l.s": [1, 1], "upperarm_l": SIT0["upperarm_l"] - 2 * LEAN_AL,
-                         "forearm_l": LEAN_FL - SIT0["forearm_l"], "forearm_r": LEAN_FR + SIT0["forearm_r"], "forearm_r.t": [0, 0]})
+st = P(SIT0, FLIP_HAND0, {"upperarm_l.s": [1, 1], "upperarm_l": SIT0["upperarm_l"] - 2 * LEAN_AL,
+                          "forearm_l": -SIT0["forearm_l"], "forearm_r.t": [0, 0]})
 A["sit_clap_init"] = clap_init("sit_clap_init", st, c0, 70, SEAT)
 
 # ---------- hum (앉아서), hum2 (서서) ----------

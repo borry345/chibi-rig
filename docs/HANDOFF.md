@@ -11,7 +11,7 @@
 |---|---|
 | 단계 | **단계 1~10 을 만들었어요**(`DESIGN.md` 15장). 지금은 사용자가 편집기와 공용 동작을 써 보고 주는 의견을 반영하는 때예요 ✋ |
 | 설계 문서 | `docs/DESIGN.md`. 사용자는 "추천대로 진행"이라고 했고, 문서 전체를 읽고 승인한 것은 아니에요 |
-| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**106개 통과**) |
+| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**107개 통과**) |
 | 공용 동작 | 43종. `examples/animations/`, 만드는 스크립트 `tools/gen_motions.py`(동작을 고칠 때는 스크립트를 고치고 다시 만들어요). 설명은 `DESIGN.md` 18장 |
 | 확인 이미지 | `samples/_check/`(커밋 안 함): `motions/`(동작 시트, 미쿠·테토 × 43종 + 이펙트 싱크 2장 + `박수_네가지.png`), `editor3/`·`editor4/`(편집기 스크린샷, `editor4` 가 최신: 그리는 순서). 불러온 캐릭터는 `samples/_imported/miku`, `teto` |
 | 저장소 | git 저장소로 만들고 첫 커밋을 했어요(2026-12-07, 사용자 요청). 푸시는 아직 안 했어요. 원격: `https://github.com/borry345/chibi-rig` [사용자] |
@@ -34,7 +34,10 @@
 - **그림 더하기·파일 바꾸기**: "그림 바꾸기" 줄의 `+`(두 모드, 애니메이트에서는 키도 넣음), 설정의 "그림 파일 바꾸기…"·"새 그림 더하기…" (`DESIGN.md` 12.9). 등록·파일 바꾸기는 설정, 애니메이트에는 더하기 단추만 [사용자]
 - **좌우 뒤집기**: 애니메이트에서 뼈를 고르면 "이 뼈 좌우 뒤집기" 단추. 크기 X 부호 키 + 제자리에 있게 보정한 회전 키(뒤의 회전 키도 같이 옮김). 보정 각도는 그림에서 자동으로 구해요(`EditorSession.RestLean`). 확인 이미지 `samples/_check/뒤집기_제자리_비교.png`
 - **손 뼈 `hand_l/r`**: 불러올 때 만들어요(`HandBones.Add`, `DESIGN.md` 5장). 이미 불러온 캐릭터는 `Cli hands <폴더>`. `samples/_imported/miku` 에 적용함(뼈 27개, 전후 그림 같음). 테토 샘플은 손 그림이 없어 안 만들어져요. 확인 이미지 `samples/_check/손뼈_뒤집기_비교.png`
-- 확인: 시험 106개 통과, 스크린샷 `samples/_check/editor4/`, 창 띄워 보기 종료 코드 0. 진짜 마우스(행 끌기·더블클릭)는 사람 손으로 안 눌러 봤어요.
+- **박수 네 동작을 손만 뒤집게 바꿈**(`tools/gen_motions.py` 의 `FLIP_HAND`, 팔 각도 다시 맞춤). 확인 이미지 `samples/_check/motions/박수_네가지.png`. 사용자 확인 기다림
+- 박수: 손을 소매 밖으로 당김(왼 10px, 오른 18px), 벌리는 폭 넓힘, 손목 스냅 [사용자 의견]. 드롭다운 자동 스크롤 끔(`App.xaml.cs`, 사람 손으로 확인 필요)
+- **옆 패널을 탭으로**(`DockArea`·`DockLayout`, `DESIGN.md` 12.3): 트리 / 속성 / 그림 바꾸기 / 공통 동작. 탭 끌어 옮기기, `⇄` 로 좌우 옮기기, 배치 기억. 스크린샷 `samples/_check/editor5/`. **탭 끌기·배치 기억은 사람 손으로 확인 필요**
+- 확인: 시험 107개 통과, 스크린샷 `samples/_check/editor4/`, 창 띄워 보기 종료 코드 0. 진짜 마우스(행 끌기·더블클릭)는 사람 손으로 안 눌러 봤어요.
 
 - `clap` 다시 만듦: 사용자가 편집기로 잡은 자세(`samples/_imported/miku/animations/clap tmp init.json`, 사용자 파일이라 그대로 둠)를 다듬어 `clap_init`·`clap`·`sit_clap_init`·`sit_clap` 으로. 사용자 확인을 기다려요 ✋
 

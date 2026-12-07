@@ -248,4 +248,43 @@ public class EditorDocumentTests
         Assert.Equal(["body", "arm"], doc.Character.Slots.Select(s => s.Name));
         Assert.Throws<InvalidOperationException>(() => doc.MoveSlot("no_such", 0));
     }
+
+    [Fact]
+    public void 옆_패널_배치는_탭을_옮기고_저장했다_읽어도_같아요()
+    {
+        string[] ids = ["tree", "props", "swap", "common"];
+        var l = DockLayout.Default(ids);
+        Assert.Equal(["tree"], l.Top);
+        Assert.Equal(["props", "swap", "common"], l.Bottom);
+        Assert.Equal("props", l.ActiveBottom);
+
+        l.Move("swap", true, int.MaxValue);          // 위 칸 끝으로
+        Assert.Equal(["tree", "swap"], l.Top);
+        Assert.Equal("swap", l.ActiveTop);
+        l.Move("common", false, 0);                  // 같은 칸 안에서 맨 앞으로
+        Assert.Equal(["common", "props"], l.Bottom);
+        l.Move("common", false, 2);                  // 같은 칸의 끝으로
+        Assert.Equal(["props", "common"], l.Bottom);
+        l.Move("tree", false, 1);
+        l.Move("swap", false, 0);                    // 위 칸이 비어도 돼요
+        Assert.Empty(l.Top);
+        Assert.Null(l.ActiveTop);
+        Assert.Equal(["swap", "props", "tree", "common"], l.Bottom);
+
+        l.Left = true;
+        l.Width = 420;
+        var back = DockLayout.FromJson(l.ToJson())!;
+        Assert.True(back.Left);
+        Assert.Equal(420, back.Width);
+        Assert.Equal(l.Bottom, back.Bottom);
+
+        // 옛 파일: 모르는 탭은 빼고 새 탭은 아래 칸에 넣어요. 깨진 파일은 null
+        var old = DockLayout.FromJson("""{"top":["tree","gone","tree"],"bottom":["props"],"width":5,"split":3}""")!;
+        old.Normalize(ids);
+        Assert.Equal(["tree"], old.Top);
+        Assert.Equal(["props", "swap", "common"], old.Bottom);
+        Assert.Equal(230, old.Width);
+        Assert.Equal(0.85, old.Split);
+        Assert.Null(DockLayout.FromJson("{깨짐"));
+    }
 }

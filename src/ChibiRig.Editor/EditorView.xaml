@@ -47,13 +47,14 @@
 
         <!-- 가운데: 캔버스 + 도구 막대 | 트리 + 속성 -->
         <Grid Grid.Row="1">
+            <!-- 옆 패널이 오른쪽일 때의 값. 왼쪽으로 보내면 ApplySide 가 두 열을 맞바꿔요 -->
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition x:Name="ColA" Width="*" MinWidth="320" />
                 <ColumnDefinition Width="5" />
-                <ColumnDefinition Width="310" MinWidth="230" />
+                <ColumnDefinition x:Name="ColB" Width="310" MinWidth="230" />
             </Grid.ColumnDefinitions>
 
-            <DockPanel Grid.Column="0">
+            <DockPanel x:Name="CanvasArea" Grid.Column="0">
                 <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel}" Padding="8,6,8,2">
                     <WrapPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,14,4">
@@ -82,39 +83,48 @@
 
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
-            <Grid Grid.Column="2" Background="{StaticResource Panel}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="4*" MinHeight="80" />
-                    <RowDefinition Height="5" />
-                    <RowDefinition Height="5*" MinHeight="80" />
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Margin="8,6,8,4">
+            <!-- 옆 패널: 탭을 끌어 위·아래 칸으로 옮길 수 있어요 (DockArea) -->
+            <local:DockArea x:Name="SidePanel" Grid.Column="2">
+                <local:DockItem Id="tree" Title="트리">
                     <DockPanel>
-                        <TextBlock Text="트리" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,10,0" />
-                        <Grid>
-                            <TextBox x:Name="FilterBox" TextChanged="OnFilter" ToolTip="적은 글자가 든 뼈·그림만 보여요" />
-                            <TextBlock x:Name="FilterHint" Text="찾기" Foreground="{StaticResource TextDim}" Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
-                        </Grid>
+                        <StackPanel DockPanel.Dock="Top" Margin="8,6,8,4">
+                            <DockPanel>
+                                <Grid>
+                                    <TextBox x:Name="FilterBox" TextChanged="OnFilter" ToolTip="적은 글자가 든 뼈·그림만 보여요" />
+                                    <TextBlock x:Name="FilterHint" Text="찾기" Foreground="{StaticResource TextDim}" Margin="7,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                </Grid>
+                            </DockPanel>
+                            <!-- 범례: 트리의 표시가 무엇인지 -->
+                            <WrapPanel Margin="0,5,0,0" ToolTip="동그라미 = 뼈(색은 캔버스에 그려진 그 뼈의 색과 같아요). 네모 = 그 뼈에 붙은 그림. 흐린 네모 = 평소에 비어 있는 칸. 오른쪽 눈 = 편집기에서만 숨기기">
+                                <Ellipse Width="8" Height="8" Fill="#5AC8FA" VerticalAlignment="Center" />
+                                <TextBlock Text=" 뼈 (색 = 캔버스의 뼈 색)" Foreground="{StaticResource TextDim}" FontSize="11.5" Margin="0,0,10,0" />
+                                <Rectangle Width="8" Height="8" Fill="#B8BCC8" VerticalAlignment="Center" />
+                                <TextBlock Text=" 그림" Foreground="{StaticResource TextDim}" FontSize="11.5" Margin="0,0,10,0" />
+                                <Rectangle Width="8" Height="8" Fill="#80858F" VerticalAlignment="Center" />
+                                <TextBlock Text=" 빈 칸" Foreground="{StaticResource TextDim}" FontSize="11.5" />
+                            </WrapPanel>
+                        </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <local:TreeControl x:Name="Tree" />
+                        </ScrollViewer>
                     </DockPanel>
-                    <!-- 범례: 트리의 표시가 무엇인지 -->
-                    <WrapPanel Margin="0,5,0,0" ToolTip="동그라미 = 뼈(색은 캔버스에 그려진 그 뼈의 색과 같아요). 네모 = 그 뼈에 붙은 그림. 흐린 네모 = 평소에 비어 있는 칸. 오른쪽 눈 = 편집기에서만 숨기기">
-                        <Ellipse Width="8" Height="8" Fill="#5AC8FA" VerticalAlignment="Center" />
-                        <TextBlock Text=" 뼈 (색 = 캔버스의 뼈 색)" Foreground="{StaticResource TextDim}" FontSize="11.5" Margin="0,0,10,0" />
-                        <Rectangle Width="8" Height="8" Fill="#B8BCC8" VerticalAlignment="Center" />
-                        <TextBlock Text=" 그림" Foreground="{StaticResource TextDim}" FontSize="11.5" Margin="0,0,10,0" />
-                        <Rectangle Width="8" Height="8" Fill="#80858F" VerticalAlignment="Center" />
-                        <TextBlock Text=" 빈 칸" Foreground="{StaticResource TextDim}" FontSize="11.5" />
-                    </WrapPanel>
-                </StackPanel>
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <local:TreeControl x:Name="Tree" />
-                </ScrollViewer>
-                <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
-                <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel x:Name="PropPanel" Margin="10,0,10,12" />
-                </ScrollViewer>
-            </Grid>
+                </local:DockItem>
+                <local:DockItem Id="props" Title="속성">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PropPanel" Margin="10,0,10,12" />
+                    </ScrollViewer>
+                </local:DockItem>
+                <local:DockItem Id="swap" Title="그림 바꾸기">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="SwapPanel" Margin="10,0,10,12" />
+                    </ScrollViewer>
+                </local:DockItem>
+                <local:DockItem Id="common" Title="공통 동작">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="CommonPanel" Margin="10,0,10,12" />
+                    </ScrollViewer>
+                </local:DockItem>
+            </local:DockArea>
         </Grid>
 
         <GridSplitter x:Name="TimelineSplitter" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Visibility="Collapsed" />

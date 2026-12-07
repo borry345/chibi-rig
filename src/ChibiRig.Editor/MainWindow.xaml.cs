@@ -1,5 +1,7 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
+using ChibiRig.Authoring;
 
 namespace ChibiRig.Editor;
 
@@ -9,6 +11,31 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         View.TitleChanged += title => Title = title;
+        try
+        {
+            if (File.Exists(LayoutFile) && DockLayout.FromJson(File.ReadAllText(LayoutFile)) is { } layout) View.SetLayout(layout);
+        }
+        catch (IOException)
+        {
+            // 못 읽으면 처음 배치로 시작해요
+        }
+    }
+
+    /// <summary>옆 패널 배치를 기억해 두는 파일(이 PC 의 사용자별 폴더).</summary>
+    private static string LayoutFile => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "chibi-rig", "editor-layout.json");
+
+    private void SaveLayout()
+    {
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(LayoutFile)!);
+            File.WriteAllText(LayoutFile, View.CaptureLayout().ToJson());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // 배치를 못 적어도 닫는 것은 막지 않아요
+        }
     }
 
     public EditorView View => EditorViewHost;
@@ -25,6 +52,7 @@ public partial class MainWindow : Window
             if (r == MessageBoxResult.Cancel) e.Cancel = true;
             else if (r == MessageBoxResult.Yes) View.Doc.Save();
         }
+        if (!e.Cancel && !SkipSavePrompt) SaveLayout();
         base.OnClosing(e);
     }
 }
