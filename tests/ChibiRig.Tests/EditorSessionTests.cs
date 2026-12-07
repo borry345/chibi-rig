@@ -718,4 +718,66 @@ public class EditorSessionTests
         Assert.Equal(strip.Vertices.Length / 2, strip.Weights.Length);
         s.Character.Validate();
     }
+
+    [Fact]
+    public void 뼈를_뒤집으면_크기와_보정한_회전_키가_들어가고_그림은_제자리에_있어요()
+    {
+        // 기준점 (100,100) 에서 오른쪽으로 누운 팔: 그림 가운데가 (130,100). 접는 축 = 가로(-90°)
+        var c = new ChibiCharacter { Name = "t", CanvasWidth = 300, CanvasHeight = 300 };
+        c.Bones.Add(new Bone { Name = "root", Parent = null, PivotX = 100, PivotY = 250 });
+        c.Bones.Add(new Bone { Name = "arm", Parent = "root", PivotX = 100, PivotY = 100 });
+        c.Attachments["arm"] = TestArt.Region("arm", "arm", 100, 90, 60, 20, SKColors.Blue);
+        c.Slots.Add(new Slot { Name = "arm", Attachment = "arm" });
+        c.Animations["a"] = new ChibiAnimation { Name = "a", Duration = 2, Loop = false };
+        var s = new EditorSession(new EditorDocument("unused", c));
+        s.SetMode(EditorMode.Animate);
+
+        float lean = s.RestLean("arm");
+        Assert.InRange(lean, -91, -89);
+
+        (float X, float Y) Center()
+        {
+            var cc = s.Character;
+            var pts = ChibiRenderer.DeformedPoints(cc, cc.Attachments["arm"], Skeleton.ComputeSkinning(cc, s.CurrentPose()));
+            return (pts.Average(p => p.X), pts.Average(p => p.Y));
+        }
+
+        s.Doc.SetBoneKey("a", "arm", BoneProp.Rotate, 0, 0);
+        s.Doc.SetBoneKey("a", "arm", BoneProp.Rotate, 1.5f, 10);   // 뒤에 있던 키
+        s.SetTime(0.25);
+        var early = Center();
+        s.SetTime(0.5);
+        var (bx, by) = Center();
+        float shown = s.Value("arm", BoneProp.Rotate).X;
+        Assert.False(s.IsFlipped("arm"));
+        s.ToggleFlip("arm");
+        Assert.True(s.IsFlipped("arm"));
+        var scale = s.Animation!.FindBoneTrack("arm", BoneProp.Scale)!;
+        Assert.Equal([(0f, 1f), (0.5f, -1f)], scale.Keys.Select(k => (k.T, k.X)));
+        Assert.All(scale.Keys, k => Assert.Equal(CurveKind.Step, k.Curve.Kind));
+        var rot = s.Animation!.FindBoneTrack("arm", BoneProp.Rotate)!;
+        Assert.Equal([0f, 0.499f, 0.5f, 1.5f], rot.Keys.Select(k => k.T));
+        Assert.Equal(shown + 2 * lean, rot.Keys[2].X, 1);
+        Assert.Equal(10 + 2 * lean, rot.Keys[3].X, 2);              // 뒤의 키도 같이 옮겨져요
+        var (fx, fy) = Center();
+        Assert.InRange(fx, bx - 2, bx + 2);   // 뒤집어도 그림이 제자리
+        Assert.InRange(fy, by - 2, by + 2);
+
+        s.SetTime(0.25);                  // 뒤집기 전 구간은 그대로
+        Assert.False(s.IsFlipped("arm"));
+        Assert.InRange(Center().X, early.X - 1, early.X + 1);
+        Assert.InRange(Center().Y, early.Y - 1, early.Y + 1);
+
+        s.SetTime(1);
+        s.ToggleFlip("arm");              // 다시 누르면 풀려요
+        Assert.False(s.IsFlipped("arm"));
+        Assert.Equal(10, s.Animation!.FindBoneTrack("arm", BoneProp.Rotate)!.Keys.Single(k => k.T == 1.5f).X, 2);   // 풀면 뒤의 키도 돌아와요
+        s.SetTime(0.75);
+        Assert.True(s.IsFlipped("arm"));
+
+        s.Doc.Undo();
+        s.Doc.Undo();                     // 뒤집기 한 번 = 되돌리기 한 번
+        Assert.Null(s.Animation!.FindBoneTrack("arm", BoneProp.Scale));
+        Assert.Equal(2, s.Animation!.FindBoneTrack("arm", BoneProp.Rotate)!.Keys.Count);
+    }
 }

@@ -125,6 +125,8 @@ public partial class App : Application
             // 검증용: --add-image 묶음 값 파일  (파일 고르기 창 없이 "그림 더하기"를 해요. 복사본에만 써요)
             int add = Array.IndexOf(args, "--add-image");
             if (add >= 0 && add + 3 < args.Length) s.AddImage(args[add + 1], args[add + 2], args[add + 3]);
+            // 검증용: --flip 뼈  (지금 시각에 "이 뼈 좌우 뒤집기"를 눌러요. 복사본에만 써요)
+            if (Arg(args, "--flip") is { } flipBone) s.ToggleFlip(flipBone);
             if (args.Contains("--select-keys") && s.Animation is { } a && s.Bone != null)
                 s.SelectKeys(s.Rows().Where(r => r.Bone == s.Bone).SelectMany(r => EditorSession.KeyTimes(r.Find(a)).Select(k => new KeyRef(r, k))));
         }

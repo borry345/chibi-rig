@@ -770,9 +770,9 @@ public partial class EditorView : UserControl
         }
         else
         {
-            // 애니메이트: 그림 바꾸기를 맨 위에 둬요(패널을 내려야 보이면 찾기 어려워요).
-            BuildSwapProps(s);
+            // 애니메이트: 고른 뼈·그림에 하는 일(뒤집기·그리는 순서)이 맨 위, 그다음 그림 바꾸기(패널을 내려야 보이면 찾기 어려워요).
             BuildOrderProps(s);
+            BuildSwapProps(s);
             BuildKeyProps(s);
             BuildCommonOffProps(s);
             return;
@@ -1166,7 +1166,7 @@ public partial class EditorView : UserControl
     {
         if (s.Animation == null || (s.Slot == null && s.Bone == null)) return;
         var c = s.Character;
-        Header("그리는 순서");
+        Header(s.Slot != null ? "그리는 순서" : "뒤집기 · 그리는 순서");
         if (s.Slot is { } slot)
         {
             static string Show(string v) => v switch
@@ -1193,6 +1193,8 @@ public partial class EditorView : UserControl
         }
         else if (s.Bone is { } bone)
         {
+            Buttons(Btn(s.IsFlipped(bone) ? "뒤집기 풀기 (지금 시각부터)" : "이 뼈 좌우 뒤집기 (지금 시각부터)", () => s.ToggleFlip(bone)));
+            Hint("이 뼈에 붙은 그림과 자식 뼈가 같이 뒤집혀요. 팔다리가 제자리에 있게 회전도 같이 맞춰 키를 넣어요.");
             int count = s.SlotsUnder(bone).Count;
             if (count == 0)
             {

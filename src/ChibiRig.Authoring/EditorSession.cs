@@ -638,6 +638,107 @@ public sealed class EditorSession
         SelectKey(key);
     }
 
+    // ───────────────────────── 좌우 뒤집기 ─────────────────────────
+
+    /// <summary>
+    /// 뼈와 자식 뼈에 붙은 그림(조각)이 기본 자세에서 기운 각도(도). 기준점을 지나는 축으로 접었을 때
+    /// 그림이 가장 많이 겹치는 각도예요. 뒤집을 때 회전에 이 각도의 두 배를 더하면 팔다리가 제자리에 있어요.
+    /// </summary>
+    public float RestLean(string bone)
+    {
+        var c = Character;
+        int bi = c.BoneIndex(bone);
+        if (bi < 0) return 0;
+        var bones = new HashSet<string> { bone };
+        foreach (var b in c.Bones)
+            if (b.Parent != null && bones.Contains(b.Parent)) bones.Add(b.Name);
+        float px = c.Bones[bi].PivotX, py = c.Bones[bi].PivotY;
+        // 불투명한 픽셀을 2px 격자로 모아요(기준점에서 잰 자리)
+        const int Cell = 2;
+        var cells = new HashSet<(int, int)>();
+        double sx = 0, sy = 0;
+        foreach (var slot in c.Slots)
+        {
+            if (slot.Attachment == null || !c.Attachments.TryGetValue(slot.Attachment, out var a)) continue;
+            if (a.Type != Attachment.Region || a.Bone == null || !bones.Contains(a.Bone) || a.Texture == null) continue;
+            if (!_masks.TryGetValue(a.Texture, out var mask)) _masks[a.Texture] = mask = MeshAuthoring.AlphaMask.From(a.Texture);
+            for (int y = 0; y < mask.Height; y += Cell)
+                for (int x = 0; x < mask.Width; x += Cell)
+                {
+                    if (!mask.Opaque(x, y)) continue;
+                    float qx = a.Rect.X + (x + 0.5f) * a.Rect.W / mask.Width - px, qy = a.Rect.Y + (y + 0.5f) * a.Rect.H / mask.Height - py;
+                    if (cells.Add(((int)MathF.Floor(qx / Cell), (int)MathF.Floor(qy / Cell)))) { sx += qx; sy += qy; }
+                }
+        }
+        if (cells.Count == 0) return 0;
+        // 무게중심 쪽에서 시작해 둘레 ±20° 를 1° 씩 훑어요
+        double start = Math.Atan2(-sx, sy) * 180 / Math.PI;
+        float best = (float)start;
+        int bestHits = -1;
+        for (int k = -20; k <= 20; k++)
+        {
+            float lean = (float)Math.Round(start) + k;
+            var m = Affine2.Rotation(lean) * Affine2.Scaling(-1, 1) * Affine2.Rotation(-lean);
+            int hits = 0;
+            foreach (var (cx, cy) in cells)
+            {
+                var (mx, my) = m.Apply((cx + 0.5f) * Cell, (cy + 0.5f) * Cell);
+                if (cells.Contains(((int)MathF.Floor(mx / Cell), (int)MathF.Floor(my / Cell)))) hits++;
+            }
+            if (hits > bestHits || (hits == bestHits && Math.Abs(lean - start) < Math.Abs(best - start))) (best, bestHits) = (lean, hits);
+        }
+        return best;
+    }
+
+    /// <summary>지금 시각에 뼈가 좌우로 뒤집혀 있나(크기 X 가 음수).</summary>
+    public bool IsFlipped(string bone) => Value(bone, BoneProp.Scale).X < 0;
+
+    /// <summary>
+    /// 지금 시각부터 뼈를 좌우로 뒤집어요(이미 뒤집혀 있으면 되돌려요). 크기 키(계단)와, 팔다리가 제자리에 있게 보정한 회전 키를 넣어요.
+    /// 뒤집기 전 자세는 그대로 두려고 앞쪽에 지키는 키를 넣어요. 되돌리기 한 번.
+    /// </summary>
+    public void ToggleFlip(string bone)
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation is not { } a || Character.BoneIndex(bone) < 0) return;
+        string an = AnimationName;
+        float t = KeyT;
+        var scale = Value(bone, BoneProp.Scale);
+        var rot = Value(bone, BoneProp.Rotate);
+        float lean = RestLean(bone);
+        float delta = (scale.X >= 0 ? 2 : -2) * lean;
+        float newRot = MathF.Round(rot.X + delta, 2);
+        _pending.Remove((bone, BoneProp.Scale));
+        _pending.Remove((bone, BoneProp.Rotate));
+        Doc.BeginChange();
+        try
+        {
+            if (t > 0)
+            {
+                // 뒤집기 전 구간이 그대로 보이게 지키는 키
+                var st = a.FindBoneTrack(bone, BoneProp.Scale);
+                if (st == null || st.Keys.Count == 0 || st.Keys[0].T > 0) Doc.SetBoneKey(an, bone, BoneProp.Scale, 0, scale.X, scale.Y, Curve.Step);
+                st = a.FindBoneTrack(bone, BoneProp.Scale)!;
+                var prev = st.Keys.Last(k => k.T < t);
+                Doc.SetBoneKey(an, bone, BoneProp.Scale, prev.T, prev.X, prev.Y, Curve.Step);
+                var rt = a.FindBoneTrack(bone, BoneProp.Rotate);
+                if (rt == null || rt.Keys.Count == 0 || rt.Keys[0].T > 0) Doc.SetBoneKey(an, bone, BoneProp.Rotate, 0, rot.X);
+                float before = MathF.Round(t - 0.001f, 3);
+                float held = a.FindBoneTrack(bone, BoneProp.Rotate)!.Sample(before).X;
+                Doc.SetBoneKey(an, bone, BoneProp.Rotate, before, held, 0, Curve.Step);
+            }
+            // 뒤의 회전 키도 같은 만큼 옮겨요(다음에 뒤집기가 바뀌는 곳 앞까지). 안 그러면 뒤로 갈수록 팔다리가 딴 데로 가요.
+            float until = a.FindBoneTrack(bone, BoneProp.Scale)?.Keys.Where(k => k.T > t + EditorDocument.KeyEpsilon).Select(k => (float?)k.T).FirstOrDefault() ?? float.MaxValue;
+            foreach (var k in a.FindBoneTrack(bone, BoneProp.Rotate)?.Keys.Where(k => k.T > t + EditorDocument.KeyEpsilon && k.T < until - 0.0015f).ToList() ?? [])
+                Doc.SetBoneKey(an, bone, BoneProp.Rotate, k.T, MathF.Round(k.X + delta, 2), 0, k.Curve);
+            Doc.SetBoneKey(an, bone, BoneProp.Scale, t, -scale.X, scale.Y, Curve.Step);
+            Doc.SetBoneKey(an, bone, BoneProp.Rotate, t, newRot);
+        }
+        finally
+        {
+            Doc.EndChange();
+        }
+    }
+
     // ───────────────────────── 그림 더하기 ─────────────────────────
 
     /// <summary>"그림 더하기"가 바꿀 칸: 묶음의 칸이 하나면 그 칸, 여럿이면 고른 그림의 칸(묶음에 없으면 null).</summary>
