@@ -1,0 +1,21 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "angry_m",
+  "duration": 0.8,
+  "loop": true,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 12}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 5}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 4}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 6, "curve": "smooth"}, {"t": 0.2, "v": -14, "curve": "smooth"}, {"t": 0.4, "v": 6, "curve": "smooth"}, {"t": 0.6, "v": -14, "curve": "smooth"}, {"t": 0.8, "v": 6}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -6, "curve": "smooth"}, {"t": 0.2, "v": 14, "curve": "smooth"}, {"t": 0.4, "v": -6, "curve": "smooth"}, {"t": 0.6, "v": 14, "curve": "smooth"}, {"t": 0.8, "v": -6}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.2, "v": [0, -12], "curve": "smooth"}, {"t": 0.4, "v": [0, 0], "curve": "smooth"}, {"t": 0.6, "v": [0, -12], "curve": "smooth"}, {"t": 0.8, "v": [0, 0]}]},
+    {"type": "bone", "bone": "body", "prop": "scale", "keys": [{"t": 0, "v": [1.03, 0.97], "curve": "smooth"}, {"t": 0.2, "v": [1, 1.02], "curve": "smooth"}, {"t": 0.4, "v": [1.03, 0.97], "curve": "smooth"}, {"t": 0.6, "v": [1, 1.02], "curve": "smooth"}, {"t": 0.8, "v": [1.03, 0.97]}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "angry"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}]}
+  ]
+}

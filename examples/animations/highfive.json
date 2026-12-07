@@ -1,0 +1,17 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "highfive",
+  "duration": 1.6,
+  "loop": false,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.3, "v": -58, "curve": "smooth"}, {"t": 0.6, "v": -58, "curve": "smooth"}, {"t": 0.72, "v": -66, "curve": "smooth"}, {"t": 0.8, "v": -60, "curve": "smooth"}, {"t": 1.1, "v": -62, "curve": "smooth"}, {"t": 1.6, "v": 0}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.3, "v": -78, "curve": "smooth"}, {"t": 0.6, "v": -86, "curve": "smooth"}, {"t": 0.72, "v": -6, "curve": "smooth"}, {"t": 0.8, "v": -6, "curve": "smooth"}, {"t": 1.1, "v": -6, "curve": "smooth"}, {"t": 1.6, "v": 0}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.3, "v": -2, "curve": "smooth"}, {"t": 0.6, "v": -4, "curve": "smooth"}, {"t": 0.72, "v": 6, "curve": "smooth"}, {"t": 0.8, "v": 6, "curve": "smooth"}, {"t": 1.1, "v": 6, "curve": "smooth"}, {"t": 1.6, "v": 0}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.3, "v": -2, "curve": "smooth"}, {"t": 0.6, "v": -2, "curve": "smooth"}, {"t": 0.72, "v": 3, "curve": "smooth"}, {"t": 0.8, "v": 3, "curve": "smooth"}, {"t": 1.1, "v": 3, "curve": "smooth"}, {"t": 1.6, "v": 0}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.3, "v": [0, 0], "curve": "smooth"}, {"t": 0.6, "v": [0, 0], "curve": "smooth"}, {"t": 0.72, "v": [12, -10], "curve": "smooth"}, {"t": 0.8, "v": [10, 0], "curve": "smooth"}, {"t": 1.1, "v": [10, 0], "curve": "smooth"}, {"t": 1.6, "v": [0, 0]}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.1, "v": "open"}, {"t": 1.4, "v": "default"}]}
+  ]
+}

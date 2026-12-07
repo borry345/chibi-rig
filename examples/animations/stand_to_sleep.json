@@ -1,0 +1,22 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "stand_to_sleep",
+  "duration": 1.0,
+  "loop": false,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -1.2, "curve": "smooth"}, {"t": 1.0, "v": 0}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 1.0, "curve": "smooth"}, {"t": 1.0, "v": 4}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 2.5, "curve": "smooth"}, {"t": 1.0, "v": 10}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 1.5, "curve": "smooth"}, {"t": 1.0, "v": 6}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 1.5, "curve": "smooth"}, {"t": 1.0, "v": 10}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [-2, 0], "curve": "smooth"}, {"t": 1.0, "v": [360, -220]}]},
+    {"type": "bone", "bone": "root", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": -90}]},
+    {"type": "bone", "bone": "hair_tail_l_1", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": -14}]},
+    {"type": "bone", "bone": "hair_tail_r_1", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": 14}]},
+    {"type": "bone", "bone": "thigh_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": 6}]},
+    {"type": "bone", "bone": "thigh_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": 8}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "default"}, {"t": 0.4, "v": "calm"}, {"t": 0.9, "v": "sleeping"}]}
+  ]
+}

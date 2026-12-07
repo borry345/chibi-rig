@@ -1,0 +1,31 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "carried",
+  "duration": 1.6,
+  "loop": true,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "thigh_r", "prop": "scale", "keys": [{"t": 0, "v": [-1, 1]}]},
+    {"type": "bone", "bone": "thigh_l", "prop": "rotate", "keys": [{"t": 0, "v": -41, "curve": "smooth"}, {"t": 0.8, "v": -29, "curve": "smooth"}, {"t": 1.6, "v": -41}]},
+    {"type": "bone", "bone": "shin_l", "prop": "rotate", "keys": [{"t": 0, "v": 18}]},
+    {"type": "bone", "bone": "thigh_r", "prop": "rotate", "keys": [{"t": 0, "v": -50, "curve": "smooth"}, {"t": 0.8, "v": -38, "curve": "smooth"}, {"t": 1.6, "v": -50}]},
+    {"type": "bone", "bone": "shin_r", "prop": "rotate", "keys": [{"t": 0, "v": -22}]},
+    {"type": "bone", "bone": "root", "prop": "rotate", "keys": [{"t": 0, "v": 50, "curve": "smooth"}, {"t": 0.8, "v": 60, "curve": "smooth"}, {"t": 1.6, "v": 50}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [-299, -169], "curve": "smooth"}, {"t": 0.8, "v": [-338, -225], "curve": "smooth"}, {"t": 1.6, "v": [-299, -169]}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 11.0, "curve": "smooth"}, {"t": 0.8, "v": 5.0, "curve": "smooth"}, {"t": 1.6, "v": 11.0}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": -84, "curve": "smooth"}, {"t": 0.8, "v": -72, "curve": "smooth"}, {"t": 1.6, "v": -84}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": -14, "curve": "smooth"}, {"t": 0.8, "v": -2, "curve": "smooth"}, {"t": 1.6, "v": -14}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -42, "curve": "smooth"}, {"t": 0.8, "v": -30, "curve": "smooth"}, {"t": 1.6, "v": -42}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -16, "curve": "smooth"}, {"t": 0.8, "v": -4, "curve": "smooth"}, {"t": 1.6, "v": -16}]},
+    {"type": "bone", "bone": "hair_tail_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -48, "curve": "smooth"}, {"t": 0.8, "v": -36, "curve": "smooth"}, {"t": 1.6, "v": -48}]},
+    {"type": "bone", "bone": "hair_tail_l_2", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
+    {"type": "bone", "bone": "hair_tail_r_1", "prop": "rotate", "keys": [{"t": 0, "v": -40, "curve": "smooth"}, {"t": 0.8, "v": -28, "curve": "smooth"}, {"t": 1.6, "v": -40}]},
+    {"type": "bone", "bone": "hair_tail_r_2", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
+    {"type": "bone", "bone": "cloth_skirt_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -10}]},
+    {"type": "bone", "bone": "cloth_skirt_r_1", "prop": "rotate", "keys": [{"t": 0, "v": -10}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "surprised"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "relax"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "relax"}]}
+  ]
+}

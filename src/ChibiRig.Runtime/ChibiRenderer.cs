@@ -1,0 +1,158 @@
+using SkiaSharp;
+
+namespace ChibiRig;
+
+/// <summary>그림 하나를 그리기 좋게 풀어 둔 것. 조각도 네모 메시로 만들어 같은 길로 그려요.</summary>
+internal sealed class CompiledMesh
+{
+    public required float[] Positions;      // 기본 자세 캔버스 좌표 (x, y 쌍)
+    public required SKPoint[] TexCoords;    // 그림의 픽셀 좌표
+    public required ushort[] Indices;
+    public required int[] WeightStart;      // 점 i 의 가중치는 [WeightStart[i], WeightStart[i+1])
+    public required int[] WeightBone;
+    public required float[] WeightValue;
+    public SKShader? Shader;
+
+    public static CompiledMesh? Build(ChibiCharacter c, Attachment a)
+    {
+        float[] positions;
+        ushort[] indices;
+        BoneWeight[][] weights;
+        if (a.Type == Attachment.Region)
+        {
+            var r = a.Rect;
+            positions = [r.X, r.Y, r.X + r.W, r.Y, r.X + r.W, r.Y + r.H, r.X, r.Y + r.H];
+            indices = [0, 1, 2, 0, 2, 3];
+            var w = new[] { new BoneWeight(a.Bone!, 1f) };
+            weights = [w, w, w, w];
+        }
+        else if (a.Type == Attachment.Mesh)
+        {
+            positions = a.Vertices;
+            indices = a.Triangles;
+            weights = a.Weights;
+        }
+        else
+        {
+            return null; // 모르는 종류는 건너뛰어요
+        }
+
+        int n = positions.Length / 2;
+        var tex = new SKPoint[n];
+        var start = new int[n + 1];
+        var bones = new List<int>();
+        var values = new List<float>();
+        for (int i = 0; i < n; i++)
+        {
+            tex[i] = new SKPoint(positions[i * 2] - a.Rect.X, positions[i * 2 + 1] - a.Rect.Y);
+            start[i] = bones.Count;
+            foreach (var bw in weights[i])
+            {
+                bones.Add(c.BoneIndex(bw.Bone));
+                values.Add(bw.Weight);
+            }
+        }
+        start[n] = bones.Count;
+        return new CompiledMesh
+        {
+            Positions = positions,
+            TexCoords = tex,
+            Indices = indices,
+            WeightStart = start,
+            WeightBone = [.. bones],
+            WeightValue = [.. values],
+        };
+    }
+}
+
+public static class ChibiRenderer
+{
+    private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear);
+
+    /// <summary>캐릭터 캔버스 좌표 → 화면 좌표. 캔버스 전체가 dest 안에 비율을 지켜 가운데로 들어가요.</summary>
+    public static SKMatrix ViewMatrix(ChibiCharacter c, SKRect dest, bool facingRight = false)
+    {
+        float scale = Math.Min(dest.Width / c.CanvasWidth, dest.Height / c.CanvasHeight);
+        float ox = dest.Left + (dest.Width - c.CanvasWidth * scale) / 2f;
+        float oy = dest.Top + (dest.Height - c.CanvasHeight * scale) / 2f;
+        var m = SKMatrix.CreateScaleTranslation(scale, scale, ox, oy);
+        if (facingRight)
+        {
+            // 축: 기본 자세의 root(첫 뼈) 기준점 x.  x → 2·x0 − x
+            float x0 = c.Bones.Count > 0 ? c.Bones[0].PivotX : c.CanvasWidth / 2f;
+            m = m.PreConcat(SKMatrix.CreateScaleTranslation(-1, 1, 2 * x0, 0));
+        }
+        return m;
+    }
+
+    /// <summary>그림의 점들이 지금 자세에서 가는 자리(캔버스 좌표). 조각은 네 귀퉁이.</summary>
+    public static SKPoint[] DeformedPoints(ChibiCharacter c, Attachment a, Affine2[] skin)
+    {
+        a.Compiled ??= CompiledMesh.Build(c, a);
+        var m = a.Compiled;
+        if (m == null) return [];
+        int n = m.TexCoords.Length;
+        var pts = new SKPoint[n];
+        for (int i = 0; i < n; i++)
+        {
+            float x = m.Positions[i * 2], y = m.Positions[i * 2 + 1];
+            float rx = 0, ry = 0;
+            for (int k = m.WeightStart[i]; k < m.WeightStart[i + 1]; k++)
+            {
+                var (tx, ty) = skin[m.WeightBone[k]].Apply(x, y);
+                rx += tx * m.WeightValue[k];
+                ry += ty * m.WeightValue[k];
+            }
+            pts[i] = new SKPoint(rx, ry);
+        }
+        return pts;
+    }
+
+    /// <summary>그림의 삼각형 번호(점 3개씩).</summary>
+    public static ushort[] TriangleIndices(ChibiCharacter c, Attachment a)
+    {
+        a.Compiled ??= CompiledMesh.Build(c, a);
+        return a.Compiled?.Indices ?? [];
+    }
+
+    /// <summary>자세를 캔버스에 그려요.</summary>
+    public static void Draw(SKCanvas canvas, ChibiCharacter c, ChibiPose pose, SKRect dest, bool facingRight = false)
+    {
+        var skin = Skeleton.ComputeSkinning(c, pose);
+        canvas.Save();
+        canvas.Concat(ViewMatrix(c, dest, facingRight));
+
+        using var paint = new SKPaint();
+        for (int s = c.Slots.Count - 1; s >= 0; s--) // 뒤 → 앞
+        {
+            string? name = pose.SlotAttachments[s];
+            if (name == null || !c.Attachments.TryGetValue(name, out var a) || a.Texture == null) continue;
+            var pts = DeformedPoints(c, a, skin);
+            var m = a.Compiled;
+            if (m == null) continue;
+            m.Shader ??= a.Texture.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Sampling);
+            using var vertices = SKVertices.CreateCopy(SKVertexMode.Triangles, pts, m.TexCoords, null, m.Indices);
+            paint.Shader = m.Shader;
+            canvas.DrawVertices(vertices, SKBlendMode.Modulate, paint);
+        }
+        canvas.Restore();
+    }
+
+    /// <summary>투명 바탕의 그림으로 그려요(PNG 저장·시험용).</summary>
+    public static SKBitmap RenderToBitmap(ChibiCharacter c, ChibiPose pose, int width, int height, bool facingRight = false)
+    {
+        var bmp = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(bmp);
+        canvas.Clear(SKColors.Transparent);
+        Draw(canvas, c, pose, new SKRect(0, 0, width, height), facingRight);
+        return bmp;
+    }
+
+    public static void SavePng(SKBitmap bmp, string path)
+    {
+        using var image = SKImage.FromBitmap(bmp);
+        using var data = image.Encode(SKEncodedImageFormat.Png, 100);
+        using var fs = File.Create(path);
+        data.SaveTo(fs);
+    }
+}

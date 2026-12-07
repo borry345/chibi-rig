@@ -1,0 +1,26 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "stand_to_sit",
+  "duration": 0.6,
+  "loop": false,
+  "tracks": [
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -1.2, "curve": "smooth"}, {"t": 0.6, "v": 1}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 1.0, "curve": "smooth"}, {"t": 0.6, "v": -2}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 35.5, "curve": "smooth"}, {"t": 0.6, "v": -12}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 1.5, "curve": "smooth"}, {"t": 0.6, "v": -6}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": -1.5, "curve": "smooth"}, {"t": 0.6, "v": 8}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [-2, 0], "curve": "smooth"}, {"t": 0.6, "v": [0, 70]}]},
+    {"type": "bone", "bone": "thigh_r", "prop": "scale", "keys": [{"t": 0, "v": [-1, 1]}]},
+    {"type": "bone", "bone": "thigh_r", "prop": "rotate", "keys": [{"t": 0, "v": -30, "curve": "smooth"}, {"t": 0.6, "v": -93}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "scale", "keys": [{"t": 0, "v": [-1, 1]}]},
+    {"type": "bone", "bone": "thigh_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -90}]},
+    {"type": "bone", "bone": "shin_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": 74}]},
+    {"type": "bone", "bone": "shin_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -70}]},
+    {"type": "bone", "bone": "cloth_skirt_l_1", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -12}]},
+    {"type": "bone", "bone": "cloth_skirt_l_2", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -6}]},
+    {"type": "bone", "bone": "cloth_skirt_r_1", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -14}]},
+    {"type": "bone", "bone": "cloth_skirt_r_2", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -8}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.6, "v": -6}]}
+  ]
+}

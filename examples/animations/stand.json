@@ -1,0 +1,16 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "stand",
+  "duration": 4.0,
+  "loop": true,
+  "tracks": [
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -1.2, "curve": "smooth"}, {"t": 2.0, "v": 1.2, "curve": "smooth"}, {"t": 4.0, "v": -1.2}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 1.0, "curve": "smooth"}, {"t": 2.0, "v": -1.0, "curve": "smooth"}, {"t": 4.0, "v": 1.0}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 2.5, "curve": "smooth"}, {"t": 2.0, "v": -1.5, "curve": "smooth"}, {"t": 4.0, "v": 2.5}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 1.5, "curve": "smooth"}, {"t": 2.0, "v": -2.5, "curve": "smooth"}, {"t": 4.0, "v": 1.5}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 1.5, "curve": "smooth"}, {"t": 2.0, "v": 0, "curve": "smooth"}, {"t": 4.0, "v": 1.5}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [-2, 0], "curve": "smooth"}, {"t": 2.0, "v": [2, 0], "curve": "smooth"}, {"t": 4.0, "v": [-2, 0]}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 2.0, "v": -1.5, "curve": "smooth"}, {"t": 4.0, "v": 0}]}
+  ]
+}

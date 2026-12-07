@@ -1,0 +1,537 @@
+using ChibiRig.Authoring;
+using SkiaSharp;
+
+namespace ChibiRig.Tests;
+
+/// <summary>편집기의 마우스·키 조작을 화면 없이 확인해요. (DESIGN.md 12장)</summary>
+public class EditorSessionTests
+{
+    /// <summary>root → head → 체인 2개. 초록 띠(메시)와 손(조각, 바꿔 끼우기), 평소에 빈 칸 mark 가 있어요. 동작 "a"(2초).</summary>
+    private static EditorSession Session()
+    {
+        var c = new ChibiCharacter { Name = "t", CanvasWidth = 400, CanvasHeight = 400 };
+        c.Bones.Add(new Bone { Name = "root", Parent = null, PivotX = 50, PivotY = 380 });
+        c.Bones.Add(new Bone { Name = "head", Parent = "root", PivotX = 50, PivotY = 50 });
+        c.Bones.Add(new Bone { Name = "hair_t_c_1", Parent = "head", PivotX = 50, PivotY = 100, Tip = (50, 200) });
+        c.Bones.Add(new Bone { Name = "hair_t_c_2", Parent = "hair_t_c_1", PivotX = 50, PivotY = 200, Tip = (50, 300) });
+        c.Attachments["strip"] = TestArt.Region("strip", "head", 40, 60, 20, 240, SKColors.Lime);
+        c.Attachments["hand"] = TestArt.Region("hand", "root", 100, 100, 8, 8, SKColors.Yellow);
+        c.Attachments["hand/fist"] = TestArt.Region("hand/fist", "root", 100, 100, 6, 6, SKColors.Orange);
+        c.Attachments["mark"] = TestArt.Region("mark", "head", 200, 20, 6, 6, SKColors.Red);
+        c.Slots.Add(new Slot { Name = "hand", Attachment = "hand" });
+        c.Slots.Add(new Slot { Name = "mark", Attachment = null });
+        c.Slots.Add(new Slot { Name = "strip", Attachment = "strip" });
+        c.Swaps["hand"] = new()
+        {
+            ["default"] = new() { ["hand"] = "hand", ["mark"] = null },
+            ["fist"] = new() { ["hand"] = "hand/fist", ["mark"] = "mark" },
+        };
+        MeshAuthoring.MakeMesh(c, "strip", "head", [["hair_t_c_1", "hair_t_c_2"]], 20);
+        c.Animations["a"] = new ChibiAnimation { Name = "a", Duration = 2, Loop = true };
+        c.Validate();
+        return new EditorSession(new EditorDocument("unused", c));
+    }
+
+    private static void Drag(EditorSession s, float x0, float y0, float x1, float y1, bool shift = false)
+    {
+        s.PointerDown(x0, y0);
+        s.PointerMove((x0 + x1) / 2, (y0 + y1) / 2, shift);
+        s.PointerMove(x1, y1, shift);
+        s.PointerUp(x1, y1);
+    }
+
+    private static void Click(EditorSession s, float x, float y)
+    {
+        s.PointerDown(x, y);
+        s.PointerUp(x, y);
+    }
+
+    private static BoneKey Key(EditorSession s, string bone, BoneProp prop, float t) =>
+        s.Animation!.FindBoneTrack(bone, prop)!.Keys.Single(k => Math.Abs(k.T - t) < 1e-4);
+
+    [Fact]
+    public void 누르기는_고르기예요_뼈가_먼저고_그다음_그림_빈_곳은_풀기()
+    {
+        var s = Session();
+        Click(s, 51, 49);
+        Assert.Equal("head", s.Bone);
+        Assert.Null(s.Slot);
+
+        Click(s, 104, 104); // 손 그림
+        Assert.Equal("hand", s.Slot);
+        Assert.Equal("root", s.Bone);
+
+        Click(s, 44, 250); // 띠(메시): 부모 뼈가 같이 골라져요
+        Assert.Equal("strip", s.Slot);
+        Assert.Equal("head", s.Bone);
+
+        Click(s, 50, 201); // 뼈를 누르면 그림 고르기는 풀려요
+        Assert.Equal("hair_t_c_2", s.Bone);
+        Assert.Null(s.Slot);
+
+        Click(s, 300, 300);
+        Assert.Null(s.Bone);
+        Assert.Null(s.Slot);
+        Assert.False(s.Doc.Dirty);
+    }
+
+    [Fact]
+    public void 숨긴_그림은_눌러도_안_골라져요()
+    {
+        var s = Session();
+        s.ToggleSlotHidden("strip");
+        Click(s, 44, 250);
+        Assert.Null(s.Slot);
+        Assert.Null(s.DrawPose().SlotAttachments[2]);
+        Assert.Equal("strip", s.CurrentPose().SlotAttachments[2]);
+    }
+
+    [Fact]
+    public void 애니메이트에서_아무_데나_끌면_고른_뼈가_돌고_키가_들어가요_되돌리기는_한_번()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.SelectBone("head");
+        Drag(s, 150, 50, 50, 150); // 기준점 (50,50) 둘레로 90도
+        Assert.Equal(90f, Key(s, "head", BoneProp.Rotate, 0).X, 1);
+        Assert.Equal(KeyState.Keyed, s.KeyStateOf("head", BoneProp.Rotate));
+        Assert.Equal(90f, s.CurrentPose().Bones[1].Rotate, 1);
+
+        s.Doc.Undo();
+        Assert.Null(s.Animation!.FindBoneTrack("head", BoneProp.Rotate));
+        Assert.False(s.Doc.CanUndo);
+    }
+
+    [Fact]
+    public void 고른_뼈가_없으면_뼈_위에서_끌기_시작할_때_그_뼈를_골라_돌려요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        Drag(s, 300, 300, 350, 300); // 고른 뼈도 없고 뼈 위도 아님 → 아무 일 없음
+        Assert.Null(s.Bone);
+        Assert.Empty(s.Animation!.Tracks);
+
+        Drag(s, 52, 100, 152, 100); // hair_t_c_1 기준점에서 시작
+        Assert.Equal("hair_t_c_1", s.Bone);
+        Assert.NotNull(s.Animation!.FindBoneTrack("hair_t_c_1", BoneProp.Rotate));
+    }
+
+    [Fact]
+    public void Shift_를_누르면_15도_단위로_돌아요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.SelectBone("head");
+        Drag(s, 150, 50, 150, 90, shift: true); // 약 21.8도 → 15도
+        Assert.Equal(15f, Key(s, "head", BoneProp.Rotate, 0).X, 3);
+    }
+
+    [Fact]
+    public void 자동_키를_끄면_주황으로_남고_키_단추를_눌러야_키가_돼요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.AutoKey = false;
+        s.SelectBone("head");
+        Drag(s, 150, 50, 50, 150);
+        Assert.Empty(s.Animation!.Tracks);
+        Assert.Equal(KeyState.Changed, s.KeyStateOf("head", BoneProp.Rotate));
+        Assert.Equal(90f, s.Value("head", BoneProp.Rotate).X, 1);
+        Assert.Equal(90f, s.CurrentPose().Bones[1].Rotate, 1);
+        Assert.False(s.Doc.Dirty);
+
+        s.ToggleKey("head", BoneProp.Rotate);
+        Assert.Equal(KeyState.Keyed, s.KeyStateOf("head", BoneProp.Rotate));
+        Assert.Equal(90f, Key(s, "head", BoneProp.Rotate, 0).X, 1);
+
+        s.ToggleKey("head", BoneProp.Rotate); // 빨강일 때 누르면 지워요
+        Assert.Equal(KeyState.None, s.KeyStateOf("head", BoneProp.Rotate));
+    }
+
+    [Fact]
+    public void 주황_값은_시각을_옮기면_사라지고_K_는_주황을_모두_키로_넣어요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.AutoKey = false;
+        s.SelectBone("head");
+        s.SetValue("head", BoneProp.Rotate, 30);
+        s.Scrub(0.5);
+        Assert.Equal(KeyState.None, s.KeyStateOf("head", BoneProp.Rotate));
+        Assert.Equal(0f, s.Value("head", BoneProp.Rotate).X);
+
+        s.SetValue("head", BoneProp.Rotate, 30);
+        s.SetValue("head", BoneProp.Scale, 2, 2);
+        s.KeySelected();
+        Assert.Equal(30f, Key(s, "head", BoneProp.Rotate, 0.5f).X);
+        Assert.Equal(2f, Key(s, "head", BoneProp.Scale, 0.5f).Y);
+        s.Doc.Undo(); // K 한 번 = 되돌리기 한 번
+        Assert.Empty(s.Animation!.Tracks);
+    }
+
+    [Fact]
+    public void 이동_화살표를_잡으면_그_축만_움직여요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.SetTool(EditorTool.Translate);
+        s.SelectBone("head");
+        Assert.Equal(HandlePart.AxisX, s.HitHandle(90, 51));
+        Assert.Equal(HandlePart.AxisY, s.HitHandle(51, 90));
+        Assert.Equal(HandlePart.None, s.HitHandle(200, 200));
+        Drag(s, 90, 51, 120, 80);
+        var k = Key(s, "head", BoneProp.Translate, 0);
+        Assert.Equal(30f, k.X, 3);
+        Assert.Equal(0f, k.Y, 3);
+    }
+
+    [Fact]
+    public void 애니메이트의_이동은_부모_뼈의_축을_따라요()
+    {
+        var s = Session();
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0, 90);
+        s.SetMode(EditorMode.Animate);
+        s.SetTool(EditorTool.Translate);
+        s.SelectBone("hair_t_c_1");
+        Drag(s, 300, 300, 310, 300); // 화면에서 오른쪽 = 90도 돈 부모에게는 -Y
+        var k = Key(s, "hair_t_c_1", BoneProp.Translate, 0);
+        Assert.Equal(0f, k.X, 3);
+        Assert.Equal(-10f, k.Y, 3);
+        // 실제로 화면에서 오른쪽으로 10 갔는지
+        var c = s.Character;
+        var skin = Skeleton.ComputeSkinning(c, s.CurrentPose());
+        var (x, y) = skin[2].Apply(50, 100);
+        Assert.Equal(10f, x, 2);
+        Assert.Equal(50f, y, 2);
+    }
+
+    [Fact]
+    public void 설정의_이동은_기준점을_옮기고_회전과_크기는_저장_안_되는_시험_자세예요()
+    {
+        var s = Session();
+        s.SelectBone("hair_t_c_1");
+        Drag(s, 300, 300, 200, 300); // 회전 도구: 시험 자세
+        Assert.True(s.HasTestPose);
+        Assert.NotEqual(0f, s.CurrentPose().Bones[2].Rotate);
+        Assert.False(s.Doc.Dirty);
+        Assert.False(s.Doc.CanUndo);
+
+        s.SetTool(EditorTool.Translate); // 구조를 고칠 때는 기본 자세로 보여요
+        Assert.Equal(0f, s.CurrentPose().Bones[2].Rotate);
+        Drag(s, 300, 300, 310, 295);
+        var b = s.Character.Bones[2];
+        Assert.Equal((60f, 95f), (b.PivotX, b.PivotY));
+        Assert.True(s.Doc.Dirty);
+        s.Doc.Undo();
+        Assert.Equal((50f, 100f), (s.Character.Bones[2].PivotX, s.Character.Bones[2].PivotY));
+
+        s.SetTool(EditorTool.Scale);
+        Assert.NotEqual(0f, s.CurrentPose().Bones[2].Rotate); // 시험 자세가 다시 보여요
+        s.ClearTestPose();
+        Assert.Equal(0f, s.CurrentPose().Bones[2].Rotate);
+    }
+
+    [Fact]
+    public void 설정의_이동_도구에서_끝점_손잡이를_끌면_끝점이_옮겨져요()
+    {
+        var s = Session();
+        s.SetTool(EditorTool.Translate);
+        s.SelectBone("hair_t_c_2");
+        Assert.Equal(HandlePart.Tip, s.HitHandle(51, 301));
+        Drag(s, 51, 301, 71, 311);
+        Assert.Equal((70f, 310f), s.Character.Bones[3].Tip);
+        Assert.Equal((50f, 200f), (s.Character.Bones[3].PivotX, s.Character.Bones[3].PivotY));
+    }
+
+    [Fact]
+    public void 크기_도구는_오른쪽으로_끌면_가로세로_같이_커져요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.SetTool(EditorTool.Scale);
+        s.SelectBone("head");
+        Drag(s, 300, 300, 350, 300);
+        var k = Key(s, "head", BoneProp.Scale, 0);
+        Assert.Equal(1.5f, k.X, 3);
+        Assert.Equal(1.5f, k.Y, 3);
+    }
+
+    [Fact]
+    public void 뼈_만들기는_누른_자리에_자식을_만들고_끌면_끝점을_정해요()
+    {
+        var s = Session();
+        s.SelectBone("head");
+        s.SetTool(EditorTool.Create);
+        Drag(s, 200, 100, 200, 150);
+        Assert.Equal("bone_1", s.Bone);
+        var b = s.Character.Bones[s.Character.BoneIndex("bone_1")];
+        Assert.Equal("head", b.Parent);
+        Assert.Equal((200f, 100f), (b.PivotX, b.PivotY));
+        Assert.Equal((200f, 150f), b.Tip);
+        s.Doc.Undo();
+        Assert.True(s.Character.BoneIndex("bone_1") < 0);
+        Assert.Null(s.Bone);
+
+        s.SetMode(EditorMode.Animate); // 애니메이트에서는 못 써요
+        Assert.Equal(EditorTool.Rotate, s.Tool);
+        s.SetTool(EditorTool.Create);
+        Assert.Equal(EditorTool.Rotate, s.Tool);
+    }
+
+    [Fact]
+    public void 키_여러_개를_같이_옮기고_지우고_되돌릴_수_있어요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        foreach (float t in new[] { 0f, 0.5f, 1f }) s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, t, t * 20);
+        s.Doc.SetSwapKey("a", "hand", 0.5f, "fist");
+        var rot = TrackRef.OfBone("head", BoneProp.Rotate);
+        s.SelectKey(new KeyRef(rot, 0.5f));
+        Assert.Equal("head", s.Bone);
+        s.SelectKey(new KeyRef(rot, 1f), add: true);
+        s.SelectKey(new KeyRef(TrackRef.OfSwap("hand"), 0.5f), add: true);
+
+        s.MoveSelectedKeys(0.25f);
+        Assert.Equal([0f, 0.75f, 1.25f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
+        Assert.Equal(0.75f, s.Animation!.FindSwapTrack("hand")!.Keys.Single().T);
+        Assert.Equal(3, s.SelectedKeys.Count);
+        Assert.Contains(new KeyRef(rot, 1.25f), s.SelectedKeys);
+
+        s.MoveSelectedKeys(5); // 길이(2초)를 넘지 않게 막아요
+        Assert.Equal([0f, 1.5f, 2f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
+
+        s.Doc.Undo();
+        s.Doc.Undo();
+        Assert.Equal([0f, 0.5f, 1f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
+
+        s.SelectKeys([new KeyRef(rot, 0.5f), new KeyRef(rot, 1f), new KeyRef(TrackRef.OfSwap("hand"), 0.5f)]);
+        s.DeleteSelectedKeys();
+        Assert.Equal([0f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
+        Assert.Null(s.Animation!.FindSwapTrack("hand"));
+        Assert.Empty(s.SelectedKeys);
+        s.Doc.Undo(); // 지우기 한 번 = 되돌리기 한 번
+        Assert.Equal(3, s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Count);
+    }
+
+    [Fact]
+    public void 키를_복사해_지금_시각에_붙여요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0.25f, 10, 0, Curve.Linear);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0.5f, 20);
+        var rot = TrackRef.OfBone("head", BoneProp.Rotate);
+        s.SelectKeys([new KeyRef(rot, 0.25f), new KeyRef(rot, 0.5f)]);
+        s.CopyKeys();
+        s.Scrub(1);
+        s.PasteKeys();
+        var keys = s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys;
+        Assert.Equal([0.25f, 0.5f, 1f, 1.25f], keys.Select(k => k.T));
+        Assert.Equal(10f, keys[2].X);
+        Assert.Equal(CurveKind.Linear, keys[2].Curve.Kind);
+        Assert.Equal(20f, keys[3].X);
+        Assert.Equal(2, s.SelectedKeys.Count);
+        s.Doc.Undo();
+        Assert.Equal(2, s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Count);
+    }
+
+    [Fact]
+    public void 앞뒤_키로_건너뛰고_시각을_한_칸씩_옮겨요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0.4f, 1);
+        s.Doc.SetSwapKey("a", "hand", 1.2f, "fist");
+        s.JumpKey(1);
+        Assert.Equal(0.4, s.Time, 4);
+        s.JumpKey(1);
+        Assert.Equal(1.2, s.Time, 4);
+        s.JumpKey(1);
+        Assert.Equal(1.2, s.Time, 4);
+        s.JumpKey(-1);
+        Assert.Equal(0.4, s.Time, 4);
+        s.StepTime(1);
+        Assert.Equal(0.45, s.Time, 4);
+        s.StepTime(-100);
+        Assert.Equal(0, s.Time, 4);
+    }
+
+    [Fact]
+    public void 바꿔_끼우기는_설정에서는_미리_보기_애니메이트에서는_키예요()
+    {
+        var s = Session();
+        s.SetSwap("hand", "fist");
+        Assert.Equal("hand/fist", s.ShownAttachment("hand"));
+        Assert.False(s.Doc.Dirty);
+
+        s.SetMode(EditorMode.Animate);
+        Assert.Equal("hand", s.ShownAttachment("hand"));
+        s.Scrub(0.5);
+        s.SetSwap("hand", "fist");
+        Assert.Equal(KeyState.Keyed, s.SwapKeyState("hand"));
+        Assert.Equal("fist", s.Animation!.FindSwapTrack("hand")!.Keys.Single().Value);
+
+        s.AutoKey = false;
+        s.Scrub(1);
+        s.SetSwap("hand", "default");
+        Assert.Equal(KeyState.Changed, s.SwapKeyState("hand"));
+        Assert.Equal("hand", s.ShownAttachment("hand"));
+        Assert.Single(s.Animation!.FindSwapTrack("hand")!.Keys);
+        s.ToggleSwapKey("hand");
+        Assert.Equal(2, s.Animation!.FindSwapTrack("hand")!.Keys.Count);
+    }
+
+    [Fact]
+    public void 평소에_빈_칸은_바꿔_끼울_첫_그림의_뼈_아래에_달려요()
+    {
+        var s = Session();
+        Assert.Equal("head", s.BoneOfSlot("mark"));
+        Assert.Equal("root", s.BoneOfSlot("hand"));
+        Assert.Equal("head", s.BoneOfSlot("strip"));
+    }
+
+    [Fact]
+    public void 재생하면_시각이_흐르고_반복_동작은_되감겨요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.TogglePlay();
+        Assert.True(s.Advance(1.5));
+        Assert.True(s.Advance(1.0));
+        Assert.Equal(0.5, s.Time, 4);
+        Assert.Equal(2.5, s.CommonClock, 4);
+        s.Scrub(0.2);
+        Assert.False(s.Playing);
+        Assert.False(s.Advance(1));
+    }
+    private static float Weight(EditorSession s, string attachment, int vertex, string bone) =>
+        s.Character.Attachments[attachment].Weights[vertex].Where(w => w.Bone == bone).Select(w => w.Weight).FirstOrDefault();
+
+    /// <summary>띠 메시에서 (x, y) 에 가장 가까운 점.</summary>
+    private static int Nearest(EditorSession s, float x, float y)
+    {
+        var v = s.Character.Attachments["strip"].Vertices;
+        return Enumerable.Range(0, v.Length / 2).MinBy(i => (v[i * 2] - x) * (v[i * 2] - x) + (v[i * 2 + 1] - y) * (v[i * 2 + 1] - y));
+    }
+
+    [Fact]
+    public void 가중치_도구로_끌면_붓_안의_점만_고른_뼈를_더_따라가고_되돌리기_한_번에_돌아와요()
+    {
+        var s = Session();
+        s.SelectSlot("strip");
+        s.SetTool(EditorTool.Weights);
+        s.SelectBone("hair_t_c_2");
+        Assert.Equal("strip", s.Slot); // 칠할 메시는 그대로
+        Assert.Equal("strip", s.PaintTarget);
+        s.BrushRadius = 25;
+        s.BrushStrength = 1;
+
+        int near = Nearest(s, 60, 80), far = Nearest(s, 60, 280);
+        float nearBefore = Weight(s, "strip", near, "hair_t_c_2"), farBefore = Weight(s, "strip", far, "hair_t_c_2");
+        Assert.True(nearBefore < 0.01f);
+        var farWeights = s.Character.Attachments["strip"].Weights[far].ToArray();
+
+        Drag(s, 150, 80, 60, 80); // 붓이 점 가까이 지나가요
+        Assert.True(Weight(s, "strip", near, "hair_t_c_2") > 0.9f);
+        Assert.Equal(farBefore, Weight(s, "strip", far, "hair_t_c_2"));
+        Assert.Equal(farWeights, s.Character.Attachments["strip"].Weights[far]);
+        foreach (var w in s.Character.Attachments["strip"].Weights) Assert.Equal(1f, w.Sum(x => x.Weight), 3);
+        Assert.True(MeshAuthoring.ReadGen(s.Character.Attachments["strip"]).Manual);
+
+        s.Doc.Undo();
+        Assert.Equal(nearBefore, Weight(s, "strip", near, "hair_t_c_2"));
+        Assert.False(MeshAuthoring.ReadGen(s.Character.Attachments["strip"]).Manual);
+        Assert.False(s.Doc.CanUndo);
+    }
+
+    [Fact]
+    public void Shift_로_칠하면_덜어_내고_칠한_가중치는_뼈를_옮겨도_남고_되돌리면_규칙대로예요()
+    {
+        var s = Session();
+        s.SelectSlot("strip");
+        s.SetTool(EditorTool.Weights);
+        s.SelectBone("hair_t_c_2");
+        s.BrushRadius = 25;
+        s.BrushStrength = 1;
+        int v = Nearest(s, 60, 280);
+        Assert.True(Weight(s, "strip", v, "hair_t_c_2") > 0.99f);
+        var rule = s.Character.Attachments["strip"].Weights.Select(w => w.ToArray()).ToArray();
+
+        s.PointerDown(150, 280, shift: true);
+        s.PointerMove(100, 280, true);
+        s.PointerMove(60, 280, true);
+        s.PointerUp(60, 280);
+        Assert.True(Weight(s, "strip", v, "hair_t_c_2") < 0.1f);
+        Assert.True(Weight(s, "strip", v, "head") > 0.9f); // 다른 뼈가 없던 점은 부모 뼈가 받아요
+
+        s.Doc.MoveBone("hair_t_c_2", 50, 210); // 규칙으로 다시 계산하지 않아요
+        Assert.True(Weight(s, "strip", v, "hair_t_c_2") < 0.1f);
+
+        s.Doc.ResetWeights("strip");
+        s.Doc.MoveBone("hair_t_c_2", 50, 200);
+        Assert.Equal(rule, s.Character.Attachments["strip"].Weights);
+    }
+
+    [Fact]
+    public void 가중치_도구에서_누르기는_뼈면_칠할_뼈_고르기_메시_위면_붓_한_번이에요()
+    {
+        var s = Session();
+        s.SelectSlot("strip");
+        s.SetTool(EditorTool.Weights);
+        Click(s, 50, 200); // 체인 2번 뼈의 기준점
+        Assert.Equal("hair_t_c_2", s.Bone);
+        Assert.Equal("strip", s.Slot);
+
+        s.BrushRadius = 20;
+        s.BrushStrength = 0.5f;
+        int v = Nearest(s, 60, 80);
+        float before = Weight(s, "strip", v, "hair_t_c_2");
+        Click(s, 62, 82);
+        Assert.Equal(before + 0.5f * (1 - (2 * 2 + 2 * 2) / 400f), Weight(s, "strip", v, "hair_t_c_2"), 3);
+
+        s.SetMode(EditorMode.Animate); // 애니메이트 모드에는 가중치 도구가 없어요
+        Assert.Equal(EditorTool.Rotate, s.Tool);
+        s.SetTool(EditorTool.Weights);
+        Assert.Equal(EditorTool.Rotate, s.Tool);
+    }
+
+    [Fact]
+    public void 칠한_메시에서_뼈를_지우면_그_몫은_부모_뼈로_가요()
+    {
+        var s = Session();
+        s.Doc.PaintWeights("strip", "hair_t_c_2", [(0, 0.5f)]);
+        s.Doc.RemoveBone("hair_t_c_2");
+        var a = s.Character.Attachments["strip"];
+        Assert.All(a.Weights, w => Assert.DoesNotContain(w, x => x.Bone == "hair_t_c_2"));
+        Assert.All(a.Weights, w => Assert.Equal(1f, w.Sum(x => x.Weight), 3));
+    }
+
+    [Fact]
+    public void 동작_이름을_바꾸면_키는_그대로고_저장하면_옛_파일이_없어져요()
+    {
+        string folder = TestArt.TempFolder();
+        var c = TestArt.TinyCharacter();
+        c.Animations["a"] = new ChibiAnimation { Name = "a", Duration = 2, Loop = true };
+        var doc = new EditorDocument(folder, c);
+        string bone = c.Bones[^1].Name;
+        doc.SetBoneKey("a", bone, BoneProp.Rotate, 0.5f, 30);
+        doc.Save();
+        Assert.True(File.Exists(Path.Combine(folder, "animations", "a.json")));
+
+        var s = new EditorSession(doc);
+        doc.RenameAnimation("a", "walk");
+        Assert.Equal("walk", s.AnimationName);
+        Assert.Equal(30, doc.Character.Animations["walk"].FindBoneTrack(bone, BoneProp.Rotate)!.Keys[0].X);
+        doc.NewAnimation("b");
+        Assert.Throws<InvalidOperationException>(() => doc.RenameAnimation("b", "walk"));
+        Assert.Throws<InvalidOperationException>(() => doc.RenameAnimation("b", "a/b"));
+
+        doc.Save();
+        Assert.False(File.Exists(Path.Combine(folder, "animations", "a.json")));
+        Assert.Equal("walk", ChibiAnimation.Load(Path.Combine(folder, "animations", "walk.json")).Name);
+
+        doc.Undo(); // b 만들기
+        doc.Undo(); // 이름 바꾸기
+        Assert.True(doc.Character.Animations.ContainsKey("a"));
+    }
+}

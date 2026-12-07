@@ -1,0 +1,20 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "pet",
+  "duration": 1.167,
+  "loop": true,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "head", "prop": "translate", "keys": [{"t": 0, "v": [0, -3], "curve": "smooth"}, {"t": 0.25, "v": [3, 15], "curve": "smooth"}, {"t": 0.333, "v": [3, 15], "curve": "smooth"}, {"t": 0.5, "v": [0, -6], "curve": "smooth"}, {"t": 0.583, "v": [0, -3], "curve": "smooth"}, {"t": 0.833, "v": [-3, 15], "curve": "smooth"}, {"t": 0.917, "v": [-3, 15], "curve": "smooth"}, {"t": 1.083, "v": [0, -6], "curve": "smooth"}, {"t": 1.167, "v": [0, -3]}]},
+    {"type": "bone", "bone": "body", "prop": "scale", "keys": [{"t": 0, "v": [0.99, 1.02], "curve": "smooth"}, {"t": 0.25, "v": [1.05, 0.93], "curve": "smooth"}, {"t": 0.333, "v": [1.05, 0.93], "curve": "smooth"}, {"t": 0.5, "v": [0.98, 1.03], "curve": "smooth"}, {"t": 0.583, "v": [0.99, 1.02], "curve": "smooth"}, {"t": 0.833, "v": [1.05, 0.93], "curve": "smooth"}, {"t": 0.917, "v": [1.05, 0.93], "curve": "smooth"}, {"t": 1.083, "v": [0.98, 1.03], "curve": "smooth"}, {"t": 1.167, "v": [0.99, 1.02]}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.25, "v": [4, 0], "curve": "smooth"}, {"t": 0.333, "v": [4, 0], "curve": "smooth"}, {"t": 0.5, "v": [0, 0], "curve": "smooth"}, {"t": 0.583, "v": [0, 0], "curve": "smooth"}, {"t": 0.833, "v": [-4, 0], "curve": "smooth"}, {"t": 0.917, "v": [-4, 0], "curve": "smooth"}, {"t": 1.083, "v": [0, 0], "curve": "smooth"}, {"t": 1.167, "v": [0, 0]}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": 7, "curve": "smooth"}, {"t": 0.333, "v": 8, "curve": "smooth"}, {"t": 0.5, "v": -2, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": -7, "curve": "smooth"}, {"t": 0.917, "v": -8, "curve": "smooth"}, {"t": 1.083, "v": 2, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": 2, "curve": "smooth"}, {"t": 0.333, "v": 2, "curve": "smooth"}, {"t": 0.5, "v": 0, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": -2, "curve": "smooth"}, {"t": 0.917, "v": -2, "curve": "smooth"}, {"t": 1.083, "v": 0, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": 10, "curve": "smooth"}, {"t": 0.333, "v": 10, "curve": "smooth"}, {"t": 0.5, "v": 0, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": 10, "curve": "smooth"}, {"t": 0.917, "v": 10, "curve": "smooth"}, {"t": 1.083, "v": 0, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": -10, "curve": "smooth"}, {"t": 0.333, "v": -10, "curve": "smooth"}, {"t": 0.5, "v": 0, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": -10, "curve": "smooth"}, {"t": 0.917, "v": -10, "curve": "smooth"}, {"t": 1.083, "v": 0, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": 6, "curve": "smooth"}, {"t": 0.333, "v": 6, "curve": "smooth"}, {"t": 0.5, "v": 0, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": 6, "curve": "smooth"}, {"t": 0.917, "v": 6, "curve": "smooth"}, {"t": 1.083, "v": 0, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.25, "v": -6, "curve": "smooth"}, {"t": 0.333, "v": -6, "curve": "smooth"}, {"t": 0.5, "v": 0, "curve": "smooth"}, {"t": 0.583, "v": 0, "curve": "smooth"}, {"t": 0.833, "v": -6, "curve": "smooth"}, {"t": 0.917, "v": -6, "curve": "smooth"}, {"t": 1.083, "v": 0, "curve": "smooth"}, {"t": 1.167, "v": 0}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}]}
+  ]
+}

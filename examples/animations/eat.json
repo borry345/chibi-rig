@@ -1,0 +1,14 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "eat",
+  "duration": 2.6,
+  "loop": false,
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.45, "v": -22, "curve": "smooth"}, {"t": 0.75, "v": -22, "curve": "smooth"}, {"t": 1.0, "v": -20, "curve": "smooth"}, {"t": 1.25, "v": -22, "curve": "smooth"}, {"t": 1.5, "v": -22, "curve": "smooth"}, {"t": 1.75, "v": -20, "curve": "smooth"}, {"t": 2.0, "v": -22, "curve": "smooth"}, {"t": 2.15, "v": -22, "curve": "smooth"}, {"t": 2.6, "v": 0}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.45, "v": -152, "curve": "smooth"}, {"t": 0.75, "v": -152, "curve": "smooth"}, {"t": 1.0, "v": -128, "curve": "smooth"}, {"t": 1.25, "v": -152, "curve": "smooth"}, {"t": 1.5, "v": -152, "curve": "smooth"}, {"t": 1.75, "v": -128, "curve": "smooth"}, {"t": 2.0, "v": -152, "curve": "smooth"}, {"t": 2.15, "v": -152, "curve": "smooth"}, {"t": 2.6, "v": 0}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.45, "v": 4, "curve": "smooth"}, {"t": 0.75, "v": 4, "curve": "smooth"}, {"t": 1.0, "v": 0, "curve": "smooth"}, {"t": 1.25, "v": 4, "curve": "smooth"}, {"t": 1.5, "v": 4, "curve": "smooth"}, {"t": 1.75, "v": 0, "curve": "smooth"}, {"t": 2.0, "v": 4, "curve": "smooth"}, {"t": 2.15, "v": 4, "curve": "smooth"}, {"t": 2.6, "v": 0}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "default"}, {"t": 0.4, "v": "ah"}, {"t": 0.75, "v": "default"}, {"t": 0.9, "v": "oh"}, {"t": 1.05, "v": "default"}, {"t": 1.2, "v": "ah"}, {"t": 1.5, "v": "default"}, {"t": 1.65, "v": "oh"}, {"t": 1.8, "v": "default"}, {"t": 1.95, "v": "ah"}, {"t": 2.2, "v": "default"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "default"}, {"t": 0.2, "v": "fist"}, {"t": 2.35, "v": "default"}]}
+  ]
+}

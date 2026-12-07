@@ -1,0 +1,28 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "play_piano",
+  "duration": 0.8,
+  "loop": true,
+  "tracks": [
+    {"type": "bone", "bone": "thigh_r", "prop": "scale", "keys": [{"t": 0, "v": [-1, 1]}]},
+    {"type": "bone", "bone": "thigh_l", "prop": "rotate", "keys": [{"t": 0, "v": -90}]},
+    {"type": "bone", "bone": "shin_l", "prop": "rotate", "keys": [{"t": 0, "v": 74}]},
+    {"type": "bone", "bone": "thigh_r", "prop": "rotate", "keys": [{"t": 0, "v": -93}]},
+    {"type": "bone", "bone": "shin_r", "prop": "rotate", "keys": [{"t": 0, "v": -70}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 70]}]},
+    {"type": "bone", "bone": "cloth_skirt_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
+    {"type": "bone", "bone": "cloth_skirt_l_2", "prop": "rotate", "keys": [{"t": 0, "v": -6}]},
+    {"type": "bone", "bone": "cloth_skirt_r_1", "prop": "rotate", "keys": [{"t": 0, "v": -14}]},
+    {"type": "bone", "bone": "cloth_skirt_r_2", "prop": "rotate", "keys": [{"t": 0, "v": -8}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "scale", "keys": [{"t": 0, "v": [-1, 1]}]},
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": -26}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 24, "curve": "smooth"}, {"t": 0.4, "v": 40, "curve": "smooth"}, {"t": 0.8, "v": 24}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -32}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -44, "curve": "smooth"}, {"t": 0.4, "v": -28, "curve": "smooth"}, {"t": 0.8, "v": -44}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 5, "curve": "smooth"}, {"t": 0.4, "v": 2, "curve": "smooth"}, {"t": 0.8, "v": 5}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 4, "curve": "smooth"}, {"t": 0.4, "v": -1, "curve": "smooth"}, {"t": 0.8, "v": 4}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "open"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "open"}]}
+  ]
+}

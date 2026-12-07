@@ -1,0 +1,18 @@
+{
+  "format": "chibi-rig-common",
+  "version": 1,
+  "motions": [
+    {
+      "name": "breath", "type": "wave", "bones": "body", "prop": "scale",
+      "from": [1.0, 0.985], "to": [1.0, 1.015], "period": 2.0
+    },
+    {
+      "name": "hair_sway", "type": "wave", "bones": "hair_*", "prop": "rotate",
+      "from": -2.0, "to": 2.0, "period": 2.4, "delayPerIndex": 0.25, "growPerIndex": 0.5
+    },
+    {
+      "name": "blink", "type": "pulse", "role": "eyes_closed",
+      "intervals": [3.2, 4.5, 2.8, 5.1], "hold": 0.12
+    }
+  ]
+}

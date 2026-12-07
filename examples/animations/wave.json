@@ -1,0 +1,17 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "wave",
+  "duration": 2.0,
+  "loop": true,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 112}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": 4}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 4, "curve": "smooth"}, {"t": 0.5, "v": 40, "curve": "smooth"}, {"t": 1.0, "v": 4, "curve": "smooth"}, {"t": 1.5, "v": 40, "curve": "smooth"}, {"t": 2.0, "v": 4}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": -3, "curve": "smooth"}, {"t": 0.5, "v": 3, "curve": "smooth"}, {"t": 1.0, "v": -3, "curve": "smooth"}, {"t": 1.5, "v": 3, "curve": "smooth"}, {"t": 2.0, "v": -3}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -1, "curve": "smooth"}, {"t": 0.5, "v": 1, "curve": "smooth"}, {"t": 1.0, "v": -1, "curve": "smooth"}, {"t": 1.5, "v": 1, "curve": "smooth"}, {"t": 2.0, "v": -1}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "open"}]}
+  ]
+}

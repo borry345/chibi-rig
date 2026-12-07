@@ -1,0 +1,13 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "nod",
+  "duration": 1.4,
+  "loop": false,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.2, "v": 9, "curve": "smooth"}, {"t": 0.45, "v": -2, "curve": "smooth"}, {"t": 0.7, "v": 9, "curve": "smooth"}, {"t": 0.95, "v": -2, "curve": "smooth"}, {"t": 1.4, "v": 0}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.2, "v": 2, "curve": "smooth"}, {"t": 0.45, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": 2, "curve": "smooth"}, {"t": 0.95, "v": 0, "curve": "smooth"}, {"t": 1.4, "v": 0}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}]}
+  ]
+}
