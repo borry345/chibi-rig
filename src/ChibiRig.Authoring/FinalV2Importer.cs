@@ -87,6 +87,7 @@ public static partial class FinalV2Importer
 
         if (rig["slots"] is JsonObject slots)
             ImportSwaps(c, result, slots, sourceFolder, targetFolder, layerToSlot, slotBone, byFile);
+            SwapParts.Generate(c);
 
         ComputeTips(c, slotBone, slotFile);
         if (meshes)

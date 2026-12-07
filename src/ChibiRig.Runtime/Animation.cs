@@ -84,13 +84,13 @@ public struct SwapKey
     public string Value;
 }
 
-public sealed class SwapTrack : Track
+/// <summary>글자 값이 계단식으로 바뀌는 트랙(바꿔 끼우기·그리는 순서).</summary>
+public abstract class StepTrack : Track
 {
-    public required string Swap { get; init; }
     public List<SwapKey> Keys { get; } = [];
 
     /// <summary>계단식: 그 시각부터 그 값. 첫 키 앞은 첫 키의 값.</summary>
-    public string? Sample(float t)
+    public virtual string? Sample(float t)
     {
         if (Keys.Count == 0) return null;
         string value = Keys[0].Value;
@@ -101,6 +101,24 @@ public sealed class SwapTrack : Track
         }
         return value;
     }
+}
+
+public sealed class SwapTrack : StepTrack
+{
+    public required string Swap { get; init; }
+}
+
+/// <summary>칸 하나의 그리는 순서를 동작 중에 바꿔요. 값: default · front · back · above:칸.</summary>
+public sealed class OrderTrack : StepTrack
+{
+    public const string Default = "default", Front = "front", Back = "back", AbovePrefix = "above:";
+
+    public required string Slot { get; init; }
+
+    /// <summary>첫 키 앞은 원래 자리예요(바꿔 끼우기와 달리 첫 키의 값을 앞으로 끌어오지 않아요).</summary>
+    public override string? Sample(float t) => Keys.Count == 0 || t < Keys[0].T ? null : base.Sample(t);
+
+    public static bool IsValue(string v) => v is Default or Front or Back || (v.StartsWith(AbovePrefix) && v.Length > AbovePrefix.Length);
 }
 
 /// <summary>재생기가 모르는 종류의 트랙. 건너뛰지만 저장할 때는 그대로 남겨요.</summary>
@@ -135,6 +153,9 @@ public sealed class ChibiAnimation
 
     public SwapTrack? FindSwapTrack(string swap) =>
         Tracks.OfType<SwapTrack>().FirstOrDefault(t => t.Swap == swap);
+
+    public OrderTrack? FindOrderTrack(string slot) =>
+        Tracks.OfType<OrderTrack>().FirstOrDefault(t => t.Slot == slot);
 
     // ───────────────────────── 읽기·쓰기 ─────────────────────────
 
@@ -205,6 +226,17 @@ public sealed class ChibiAnimation
                 track.Keys.Sort((x, y) => x.T.CompareTo(y.T));
                 a.Tracks.Add(track);
             }
+            else if (type == "order")
+            {
+                var track = new OrderTrack { Slot = (string)o["slot"]! };
+                foreach (var kn in o["keys"]!.AsArray())
+                {
+                    string v = (string?)kn!["v"] ?? OrderTrack.Default;
+                    track.Keys.Add(new SwapKey { T = (float)kn["t"]!, Value = OrderTrack.IsValue(v) ? v : OrderTrack.Default });
+                }
+                track.Keys.Sort((x, y) => x.T.CompareTo(y.T));
+                a.Tracks.Add(track);
+            }
             else
             {
                 a.Warnings.Add($"동작 '{a.Name}': 모르는 트랙 종류 '{type}' 를 건너뛰어요.");
@@ -265,6 +297,13 @@ public sealed class ChibiAnimation
                     var keys = new JsonArray();
                     foreach (var k in s.Keys) keys.Add(new JsonObject { ["t"] = k.T, ["v"] = k.Value });
                     tracks.Add(new JsonObject { ["type"] = "swap", ["swap"] = s.Swap, ["keys"] = keys });
+                    break;
+                }
+                case OrderTrack r:
+                {
+                    var keys = new JsonArray();
+                    foreach (var k in r.Keys) keys.Add(new JsonObject { ["t"] = k.T, ["v"] = k.Value });
+                    tracks.Add(new JsonObject { ["type"] = "order", ["slot"] = r.Slot, ["keys"] = keys });
                     break;
                 }
                 case UnknownTrack u:

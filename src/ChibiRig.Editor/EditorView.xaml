@@ -127,6 +127,7 @@
                         <TextBlock Text="동작" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <ComboBox x:Name="AnimCombo" Width="140" SelectionChanged="OnAnimSelected" />
                         <Button Content="새 동작" Margin="6,0,0,0" Click="OnNewAnim" />
+                        <Button x:Name="DuplicateAnimButton" Content="복제" Margin="4,0,0,0" Click="OnDuplicateAnim" ToolTip="이 동작을 새 이름으로 그대로 베껴요 (이어지는 동작을 만들 때)" />
                         <Button x:Name="RenameAnimButton" Content="이름 바꾸기" Margin="4,0,0,0" Click="OnRenameAnim" ToolTip="이 동작의 이름(= 파일 이름) 바꾸기" />
                         <Button Content="지우기" Margin="4,0,0,0" Click="OnDeleteAnim" ToolTip="이 동작 지우기" />
                         <TextBlock Text="길이(초)" VerticalAlignment="Center" Margin="14,0,6,0" />

@@ -123,8 +123,9 @@ public static class ChibiRenderer
         canvas.Concat(ViewMatrix(c, dest, facingRight));
 
         using var paint = new SKPaint();
-        for (int s = c.Slots.Count - 1; s >= 0; s--) // 뒤 → 앞
+        for (int o = pose.DrawOrder.Length - 1; o >= 0; o--) // 뒤 → 앞
         {
+            int s = pose.DrawOrder[o];
             string? name = pose.SlotAttachments[s];
             if (name == null || !c.Attachments.TryGetValue(name, out var a) || a.Texture == null) continue;
             var pts = DeformedPoints(c, a, skin);

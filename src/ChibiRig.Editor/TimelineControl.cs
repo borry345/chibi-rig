@@ -22,7 +22,8 @@ public sealed class TimelineControl : FrameworkElement
     public event Action? ExtentChanged;
 
     private double _zoom = 1;
-    private enum Drag { None, Scrub, Move, Box }
+    private enum Drag { None, Scrub, Move, Box, Row }
+    private int _rowFrom = -1, _rowTo = -1;
     private Drag _drag;
     private Point _downAt, _boxTo;
     private float _moveFrom;
@@ -32,7 +33,7 @@ public sealed class TimelineControl : FrameworkElement
     private static readonly Typeface Face = new("Malgun Gothic");
     private static readonly Brush Back = B(0x1F, 0x20, 0x26), RowA = B(0x25, 0x26, 0x2D), RowB = B(0x2A, 0x2B, 0x33), RowBone = B(0x33, 0x3D, 0x50);
     private static readonly Brush RulerBack = B(0x30, 0x32, 0x3B), LabelBack = B(0x25, 0x26, 0x2D), Text = B(0xDA, 0xDC, 0xE3), Dim = B(0x92, 0x97, 0xA4);
-    private static readonly Brush KeyFill = B(0x6F, 0xA8, 0xF0), SwapFill = B(0x58, 0xC8, 0x8A), SummaryFill = B(0xB8, 0xBC, 0xC8), KeySelected = B(0xFF, 0xB0, 0x30);
+    private static readonly Brush KeyFill = B(0x6F, 0xA8, 0xF0), SwapFill = B(0x58, 0xC8, 0x8A), SummaryFill = B(0xB8, 0xBC, 0xC8), OrderFill = B(0xC9, 0x8A, 0xE8), KeySelected = B(0xFF, 0xB0, 0x30);
     private static readonly Brush BoxFill = new SolidColorBrush(Color.FromArgb(50, 0x3D, 0x7F, 0xD9));
     private static readonly Pen Grid = P(0x3A, 0x3C, 0x47, 1), GridMinor = P(0x4A, 0x4D, 0x58, 1), Head = P(0xF0, 0x50, 0x50, 1.5), KeyEdge = P(0x15, 0x16, 0x1A, 1);
     private static readonly Pen BoxPen = P(0x3D, 0x7F, 0xD9, 1), Split = P(0x15, 0x16, 0x1A, 1);
@@ -88,7 +89,7 @@ public sealed class TimelineControl : FrameworkElement
     }
 
     public static string RowLabel(TrackRef t) =>
-        t.Swap != null ? $"그림 바꾸기 · {t.Swap}" : $"{t.Bone} · {PropLabel(t.Prop)}";
+        t.Order != null ? $"그리는 순서 · {t.Order}" : t.Swap != null ? $"그림 바꾸기 · {t.Swap}" : $"{t.Bone} · {PropLabel(t.Prop)}";
 
     public static string PropLabel(BoneProp p) => p switch
     {
@@ -143,7 +144,7 @@ public sealed class TimelineControl : FrameworkElement
         {
             double y = RowY(r);
             if (y + RowHeight < RulerHeight || y > h) continue;
-            bool bone = r > 0 && rows[r - 1].Bone != null && rows[r - 1].Bone == s.Bone;
+            bool bone = r > 0 && (rows[r - 1].Bone != null ? rows[r - 1].Bone == s.Bone : rows[r - 1].Order != null && rows[r - 1].Order == s.Slot);
             dc.DrawRectangle(bone ? RowBone : r % 2 == 0 ? RowA : RowB, null, new Rect(0, y, w, RowHeight));
         }
         dc.Pop();
@@ -179,7 +180,7 @@ public sealed class TimelineControl : FrameworkElement
             foreach (float kt in EditorSession.KeyTimes(rows[r].Find(a)))
             {
                 var key = new KeyRef(rows[r], kt);
-                Diamond(dc, selected.Contains(key) ? KeySelected : rows[r].Swap != null ? SwapFill : KeyFill, X(Shown(key)), cy);
+                Diamond(dc, selected.Contains(key) ? KeySelected : rows[r].Order != null ? OrderFill : rows[r].Swap != null ? SwapFill : KeyFill, X(Shown(key)), cy);
             }
         }
         if (_drag == Drag.Box && _moved) dc.DrawRectangle(BoxFill, BoxPen, new Rect(_downAt, _boxTo));
@@ -203,6 +204,11 @@ public sealed class TimelineControl : FrameworkElement
             label.MaxLineCount = 1;
             label.Trimming = TextTrimming.CharacterEllipsis;
             dc.DrawText(label, new Point(8, y + (RowHeight - label.Height) / 2));
+        }
+        if (_drag == Drag.Row && _moved && _rowTo >= 0)
+        {
+            double ly = Math.Round(RowY(_rowTo + 1)) + 0.5;
+            dc.DrawLine(Head, new Point(0, ly), new Point(LabelWidth, ly));
         }
         dc.Pop();
         dc.DrawLine(Split, new Point(LabelWidth - 0.5, 0), new Point(LabelWidth - 0.5, h));
@@ -230,6 +236,14 @@ public sealed class TimelineControl : FrameworkElement
         return [];
     }
 
+    /// <summary>그 높이의 행 번호(0 = 첫 트랙 행). "전체" 행이나 행 밖이면 -1.</summary>
+    private int RowAt(double y)
+    {
+        if (y < RulerHeight) return -1;
+        int r = (int)((y - RulerHeight + ScrollY) / RowHeight) - 1;
+        return r >= 0 && r < (Session?.Rows().Count ?? 0) ? r : -1;
+    }
+
     private static bool Ctrl => (Keyboard.Modifiers & ModifierKeys.Control) != 0;
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -240,7 +254,19 @@ public sealed class TimelineControl : FrameworkElement
         _downAt = _boxTo = p;
         _moved = false;
         _drag = Drag.None;
-        if (p.X >= LabelWidth - 4 && p.Y < RulerHeight)
+        if (p.X < LabelWidth - 4 && RowAt(p.Y) is >= 0 and var labelRow)
+        {
+            // 이름 칸: 누르면 그 행의 뼈를 고르고, 끌면 행 순서를 바꿔요.
+            _drag = Drag.Row;
+            _rowFrom = _rowTo = labelRow;
+            s.SelectRow(s.Rows()[labelRow]);
+        }
+        else if (e.ClickCount == 2 && p.X >= LabelWidth && HitKeys(p).Count == 0 && RowAt(p.Y) is >= 0 and var keyRow)
+        {
+            // 빈 자리 더블클릭 = 그 행의 그 시각에 키 넣기
+            s.AddKeyAt(s.Rows()[keyRow], Snap(TimeAt(p.X)));
+        }
+        else if (p.X >= LabelWidth - 4 && p.Y < RulerHeight)
         {
             _drag = Drag.Scrub;
             s.Scrub(Snap(TimeAt(p.X)));
@@ -293,6 +319,11 @@ public sealed class TimelineControl : FrameworkElement
                 _boxTo = p;
                 InvalidateVisual();
                 break;
+            case Drag.Row:
+                // 끼워 넣을 자리: 행의 위쪽 반이면 그 행 앞, 아래쪽 반이면 그 행 뒤
+                _rowTo = Math.Clamp((int)Math.Round((p.Y - RulerHeight + ScrollY) / RowHeight) - 1, 0, s.Rows().Count);
+                InvalidateVisual();
+                break;
         }
     }
 
@@ -302,7 +333,12 @@ public sealed class TimelineControl : FrameworkElement
         _drag = Drag.None;
         ReleaseMouseCapture();
         if (Session is not { } s || Animation is not { } a) return;
-        if (drag == Drag.Move)
+        if (drag == Drag.Row)
+        {
+            var rows = s.Rows();
+            if (_moved && _rowFrom >= 0 && _rowFrom < rows.Count) s.MoveRow(rows[_rowFrom], _rowTo);
+        }
+        else if (drag == Drag.Move)
         {
             if (_moved) s.MoveSelectedKeys((float)_moveDelta);
             else s.Scrub(_moveFrom); // 끌지 않고 뗌 = 그 키의 시각으로

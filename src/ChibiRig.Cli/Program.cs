@@ -9,6 +9,7 @@ if (args.Length == 0)
 {
     Console.WriteLine("쓰는 법:");
     Console.WriteLine("  import <final_v2 폴더> <캐릭터 폴더> [--no-mesh]");
+    Console.WriteLine("  parts  <캐릭터 폴더>   (이미 불러온 캐릭터에 표정 파츠별 묶음을 만들어 저장)");
     Console.WriteLine("  render <캐릭터 폴더> [그리기 옵션] --out a.png");
     Console.WriteLine("  sheet  <캐릭터 폴더> [그리기 옵션] --frames 8 [--duration 초] [--cols 열] --out sheet.png");
     Console.WriteLine("  bench  <캐릭터 폴더> [픽셀]");
@@ -29,6 +30,14 @@ try
             int meshCount = c.Attachments.Values.Count(a => a.Type == Attachment.Mesh);
             Console.WriteLine($"불러옴: 뼈 {c.Bones.Count}, 칸 {c.Slots.Count}, 그림 {c.Attachments.Count}(메시 {meshCount}), 묶음 {c.Swaps.Count}");
             foreach (var w in r.Warnings) Console.WriteLine("경고: " + w);
+            return 0;
+        }
+        case "parts":
+        {
+            var doc = EditorDocument.Open(args[1]);
+            int made = SwapParts.Generate(doc.Character);
+            doc.Save();
+            Console.WriteLine($"파츠 묶음 {made}개: {string.Join(", ", doc.Character.Swaps.Keys.Where(k => k.Contains('.')))}");
             return 0;
         }
         case "render":

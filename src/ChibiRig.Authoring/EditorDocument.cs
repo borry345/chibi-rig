@@ -301,6 +301,20 @@ public sealed class EditorDocument
         foreach (var a in Character.Attachments.Values) a.Invalidate();
     });
 
+    // ───────────────────────── 그리는 순서 ─────────────────────────
+
+    /// <summary>칸을 그리는 순서의 index 번째(0 = 맨 앞)로 옮겨요. 늘 그렇게 그려져요.</summary>
+    public void MoveSlot(string slot, int index) => Do(() =>
+    {
+        int i = Character.SlotIndex(slot);
+        if (i < 0) throw new InvalidOperationException($"칸 '{slot}' 이 없어요.");
+        index = Math.Clamp(index, 0, Character.Slots.Count - 1);
+        if (index == i) return;
+        var s = Character.Slots[i];
+        Character.Slots.RemoveAt(i);
+        Character.Slots.Insert(index, s);
+    });
+
     // ───────────────────────── 메시 ─────────────────────────
 
     public void SetMesh(string attachment, string parent, IEnumerable<IEnumerable<string>> chains, float? spacing = null) =>
@@ -332,6 +346,19 @@ public sealed class EditorDocument
             throw new InvalidOperationException("동작 이름은 파일 이름으로 쓸 수 있어야 해요.");
         if (Character.Animations.ContainsKey(name)) throw new InvalidOperationException($"동작 '{name}' 이 이미 있어요.");
         Character.Animations[name] = new ChibiAnimation { Name = name, Duration = duration, Loop = loop };
+    });
+
+    /// <summary>동작을 새 이름으로 그대로 베껴요.</summary>
+    public void DuplicateAnimation(string source, string name) => Do(() =>
+    {
+        var a = RequireAnimation(source);
+        if (name.Length == 0 || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            throw new InvalidOperationException("동작 이름은 파일 이름으로 쓸 수 있어야 해요.");
+        if (Character.Animations.Keys.Any(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException($"동작 '{name}' 이 이미 있어요.");
+        var copy = ChibiAnimation.Parse(a.ToJson());
+        copy.Name = name;
+        Character.Animations[name] = copy;
     });
 
     public void DeleteAnimation(string name) => Do(() =>
@@ -429,6 +456,54 @@ public sealed class EditorDocument
         if (track.Keys.Count == 0) a.Tracks.Remove(track);
     });
 
+    /// <summary>시각 t 부터 칸의 그리는 순서를 바꿔요. value: default · front · back · above:칸.</summary>
+    public void SetOrderKey(string animation, string slot, float t, string value) => Do(() =>
+    {
+        var a = RequireAnimation(animation);
+        if (Character.SlotIndex(slot) < 0) throw new InvalidOperationException($"칸 '{slot}' 이 없어요.");
+        if (!OrderTrack.IsValue(value)) throw new InvalidOperationException($"그리는 순서 값 '{value}' 를 몰라요.");
+        if (value.StartsWith(OrderTrack.AbovePrefix))
+        {
+            string target = value[OrderTrack.AbovePrefix.Length..];
+            if (target == slot || Character.SlotIndex(target) < 0) throw new InvalidOperationException($"칸 '{target}' 앞으로는 옮길 수 없어요.");
+        }
+        var track = a.FindOrderTrack(slot);
+        if (track == null)
+        {
+            track = new OrderTrack { Slot = slot };
+            a.Tracks.Add(track);
+        }
+        int i = track.Keys.FindIndex(k => Math.Abs(k.T - t) < KeyEpsilon);
+        var key = new SwapKey { T = t, Value = value };
+        if (i >= 0) track.Keys[i] = key;
+        else
+        {
+            track.Keys.Add(key);
+            track.Keys.Sort((p, q) => p.T.CompareTo(q.T));
+        }
+    });
+
+    public void RemoveOrderKey(string animation, string slot, float t) => Do(() =>
+    {
+        var a = RequireAnimation(animation);
+        var track = a.FindOrderTrack(slot);
+        if (track == null) return;
+        track.Keys.RemoveAll(k => Math.Abs(k.T - t) < KeyEpsilon);
+        if (track.Keys.Count == 0) a.Tracks.Remove(track);
+    });
+
+    /// <summary>트랙(타임라인의 행)을 다른 트랙 앞으로 옮겨요. before 가 null 이면 맨 끝으로. 재생 결과는 같아요.</summary>
+    public void MoveTrack(string animation, Track track, Track? before) => Do(() =>
+    {
+        var a = RequireAnimation(animation);
+        if (!a.Tracks.Contains(track) || (before != null && !a.Tracks.Contains(before)))
+            throw new InvalidOperationException("이 동작의 트랙이 아니에요.");
+        if (track == before) return;
+        a.Tracks.Remove(track);
+        if (before == null) a.Tracks.Add(track);
+        else a.Tracks.Insert(a.Tracks.IndexOf(before), track);
+    });
+
     /// <summary>트랙의 키 하나를 다른 시각으로 옮겨요. 그 시각에 이미 키가 있으면 덮어써요.</summary>
     public void MoveKey(string animation, Track track, float fromT, float toT) => Do(() =>
     {
@@ -447,7 +522,7 @@ public sealed class EditorDocument
             bt.Keys.Add(key);
             bt.Keys.Sort((p, q) => p.T.CompareTo(q.T));
         }
-        else if (track is SwapTrack st)
+        else if (track is StepTrack st)
         {
             int i = st.Keys.FindIndex(k => Math.Abs(k.T - fromT) < KeyEpsilon);
             if (i < 0) return;
@@ -488,7 +563,7 @@ public sealed class EditorDocument
                     }
                     bt.Keys.Sort((p, q) => p.T.CompareTo(q.T));
                 }
-                else if (group.Key.Find(a) is SwapTrack st)
+                else if (group.Key.Find(a) is StepTrack st)
                 {
                     var taken = st.Keys.Where(k => Moving(k.T)).ToList();
                     st.Keys.RemoveAll(k => Moving(k.T));
@@ -522,7 +597,7 @@ public sealed class EditorDocument
                     bt.Keys.RemoveAll(o => Math.Abs(o.T - k.T) < KeyEpsilon);
                     if (bt.Keys.Count == 0) a.Tracks.Remove(bt);
                 }
-                else if (track is SwapTrack st)
+                else if (track is StepTrack st)
                 {
                     st.Keys.RemoveAll(o => Math.Abs(o.T - k.T) < KeyEpsilon);
                     if (st.Keys.Count == 0) a.Tracks.Remove(st);
@@ -544,7 +619,12 @@ public sealed class EditorDocument
             {
                 float t = MathF.Round(at + clip.Offset, 3);
                 if (t < 0 || t > a.Duration + KeyEpsilon) continue;
-                if (clip.Track.Swap is { } swap)
+                if (clip.Track.Order is { } slot)
+                {
+                    if (clip.SwapValue == null || Character.SlotIndex(slot) < 0) continue;
+                    SetOrderKey(animation, slot, t, clip.SwapValue);
+                }
+                else if (clip.Track.Swap is { } swap)
                 {
                     if (clip.SwapValue == null || !Character.Swaps.TryGetValue(swap, out var values) || !values.ContainsKey(clip.SwapValue)) continue;
                     SetSwapKey(animation, swap, t, clip.SwapValue);

@@ -267,6 +267,7 @@ public partial class EditorView : UserControl
             WeightsTool.IsChecked = tool == EditorTool.Weights;
             WeightsTool.IsEnabled = !animate;
             RenameAnimButton.IsEnabled = s?.Animation != null;
+            DuplicateAnimButton.IsEnabled = s?.Animation != null;
             UndoButton.IsEnabled = Doc?.CanUndo == true;
             RedoButton.IsEnabled = Doc?.CanRedo == true;
             EmptyHint.Visibility = s == null ? Visibility.Visible : Visibility.Collapsed;
@@ -427,6 +428,18 @@ public partial class EditorView : UserControl
         Try(() =>
         {
             Doc.NewAnimation(name.Trim());
+            Session.SelectAnimation(name.Trim());
+        });
+    }
+
+    private void OnDuplicateAnim(object sender, RoutedEventArgs e)
+    {
+        if (Doc == null || Session?.AnimationName is not { } source) return;
+        string? name = InputDialog.Ask(Window.GetWindow(this), "동작 복제", "새 동작 이름 (파일 이름이 돼요)", source + "_2");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        Try(() =>
+        {
+            Doc.DuplicateAnimation(source, name.Trim());
             Session.SelectAnimation(name.Trim());
         });
     }
@@ -759,6 +772,7 @@ public partial class EditorView : UserControl
         {
             // 애니메이트: 그림 바꾸기를 맨 위에 둬요(패널을 내려야 보이면 찾기 어려워요).
             BuildSwapProps(s);
+            BuildOrderProps(s);
             BuildKeyProps(s);
             BuildCommonOffProps(s);
             return;
@@ -965,6 +979,7 @@ public partial class EditorView : UserControl
         var c = s.Character;
         string slot = s.Slot!;
         Header($"그림: {slot}");
+        BuildSlotOrderProps(s, slot);
         string? att = s.ShownAttachment(slot);
         if (att == null)
         {
@@ -1086,13 +1101,14 @@ public partial class EditorView : UserControl
         foreach (var k in s.SelectedKeys)
             if (k.Track.Find(anim) is BoneTrack bt && bt.Keys.FindIndex(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon) is >= 0 and var i)
                 keys.Add((k, bt.Keys[i]));
-        int swapKeys = s.SelectedKeys.Count - keys.Count;
+        int orderKeys = s.SelectedKeys.Count(k => k.Track.Order != null);
+        int swapKeys = s.SelectedKeys.Count - keys.Count - orderKeys;
         if (s.SelectedKeys.Count == 0)
         {
             Hint("타임라인에서 키를 누르면 골라져요. Ctrl+누르기로 더하고, 빈 곳에서 끌면 네모로 여러 개를 골라요. 고른 키는 끌어서 옮기고 Delete 로 지워요.");
             return;
         }
-        Hint($"뼈 키 {keys.Count}개" + (swapKeys > 0 ? $" · 그림 바꾸기 키 {swapKeys}개" : "") + " · 끌어서 옮기기 · Delete 지우기 · Ctrl+C / Ctrl+V");
+        Hint($"뼈 키 {keys.Count}개" + (swapKeys > 0 ? $" · 그림 바꾸기 키 {swapKeys}개" : "") + (orderKeys > 0 ? $" · 그리는 순서 키 {orderKeys}개" : "") + " · 끌어서 옮기기 · Delete 지우기 · Ctrl+C / Ctrl+V");
         if (keys.Count == 0) return;
         var kinds = keys.Select(k => k.Key.Curve.Kind).Distinct().ToList();
         string anName = anim.Name;
@@ -1112,6 +1128,73 @@ public partial class EditorView : UserControl
         Hint("곡선은 이 키에서 다음 키까지 가는 모양이에요.");
     }
 
+    // ── 설정: 그리는 순서(칸 순서) ──
+
+    private void BuildSlotOrderProps(EditorSession s, string slot)
+    {
+        var doc = s.Doc;
+        var c = s.Character;
+        int i = c.SlotIndex(slot);
+        Row("그리는 순서", new TextBlock { Text = $"앞에서 {i + 1}번째 / {c.Slots.Count}", VerticalAlignment = VerticalAlignment.Center });
+        Buttons(
+            Btn("한 칸 앞으로", () => doc.MoveSlot(slot, i - 1)),
+            Btn("한 칸 뒤로", () => doc.MoveSlot(slot, i + 1)));
+        Row("바로 앞으로", Combo(c.Slots.Select(o => o.Name).Where(n => n != slot), null, target =>
+        {
+            int t = c.SlotIndex(target);
+            doc.MoveSlot(slot, t > i ? t - 1 : t);
+        }));
+        Hint("늘 이 순서로 그려요. 동작 중에만 잠깐 바꾸려면 애니메이트 모드에서 그림을 고르고 '그리는 순서'에 키를 넣어요.");
+    }
+
+    // ── 애니메이트: 그리는 순서 키 ──
+
+    private const string OrderDefault = "원래 자리", OrderFront = "맨 앞", OrderBack = "맨 뒤", OrderAboveSuffix = " 바로 앞";
+
+    private void BuildOrderProps(EditorSession s)
+    {
+        if (s.Animation == null || (s.Slot == null && s.Bone == null)) return;
+        var c = s.Character;
+        Header("그리는 순서");
+        if (s.Slot is { } slot)
+        {
+            static string Show(string v) => v switch
+            {
+                OrderTrack.Default => OrderDefault,
+                OrderTrack.Front => OrderFront,
+                OrderTrack.Back => OrderBack,
+                _ => v[OrderTrack.AbovePrefix.Length..] + OrderAboveSuffix,
+            };
+            var items = new List<string> { OrderDefault, OrderFront, OrderBack };
+            items.AddRange(c.Slots.Select(o => o.Name).Where(n => n != slot).Select(n => n + OrderAboveSuffix));
+            var combo = Combo(items, Show(s.OrderValue(slot)), choice => s.SetOrder(slot, choice switch
+            {
+                OrderDefault => OrderTrack.Default,
+                OrderFront => OrderTrack.Front,
+                OrderBack => OrderTrack.Back,
+                _ => OrderTrack.AbovePrefix + choice[..^OrderAboveSuffix.Length],
+            }));
+            var key = new Button { Content = "◆", Padding = new Thickness(6, 0, 6, 1), MinWidth = 26, FontSize = 14 };
+            PaintKeyButton(key, s.OrderKeyState(slot));
+            key.Click += (_, _) => Try(() => s.ToggleOrderKey(slot));
+            Row(slot, combo, key);
+            Hint("고르면 지금 시각부터 이 그림을 그 깊이에 그려요(키가 바로 들어가요). 다시 내리려면 그 시각에 '원래 자리'를 골라요.");
+        }
+        else if (s.Bone is { } bone)
+        {
+            int count = s.SlotsUnder(bone).Count;
+            if (count == 0)
+            {
+                Hint("이 뼈와 자식 뼈에 붙은 그림이 없어요.");
+                return;
+            }
+            Buttons(
+                Btn("모두 맨 앞으로", () => s.SetOrderUnder(bone, OrderTrack.Front)),
+                Btn("모두 원래 자리로", () => s.SetOrderUnder(bone, OrderTrack.Default)));
+            Hint($"이 뼈와 자식 뼈에 붙은 그림 {count}개에 지금 시각의 순서 키를 넣어요(팔 하나를 한 번에 올릴 때). 그림 하나만 바꾸려면 그 그림을 골라요.");
+        }
+    }
+
     // ── 두 모드: 바꿔 끼우기 ──
 
     private void BuildSwapProps(EditorSession s)
@@ -1124,12 +1207,16 @@ public partial class EditorView : UserControl
         Hint(animate
             ? "값을 고르면 지금 시각부터 그 그림으로 바뀌어요(자동 키가 꺼져 있으면 ◆ 를 눌러야 키가 돼요). 고른 그림이 든 묶음은 ▶ 로 표시돼요."
             : "값을 고르면 캔버스에서 미리 봐요(저장 안 됨). 기본이 아닌 그림을 고칠 때도 여기서 골라 보이게 해요.");
+        if (c.Swaps.Keys.Any(k => k.Contains('.')))
+            Hint("└ 줄은 그 파츠만 바꿔요(표정 위에 덮어씀). default = 표정을 따라감 · normal = 기본 표정의 그림 · none = 안 그림.");
         // 고른 그림(칸)을 바꾸는 묶음을 먼저 보여 줘요.
         bool Touches(Dictionary<string, Dictionary<string, string?>> values) => s.Slot != null && values.Values.Any(map => map.ContainsKey(s.Slot));
-        foreach (var (group, values) in c.Swaps.OrderByDescending(kv => Touches(kv.Value)))
+        foreach (var (group, values) in c.Swaps.OrderByDescending(kv => !kv.Key.Contains('.') && Touches(kv.Value)))
         {
             string g = group;
-            string label = Touches(values) ? "▶ " + group : group;
+            // 파츠 묶음(face.eyes)은 표정 아래에 들여 써요.
+            string shown = group.Contains('.') ? "└ " + group[(group.IndexOf('.') + 1)..] : group;
+            string label = Touches(values) ? "▶ " + shown : shown;
             // 키가 하나도 없으면 처음 그림(default)이 보이는 중이에요.
             var combo = Combo(values.Keys, s.SwapValue(g) ?? (values.ContainsKey("default") ? "default" : null), v => s.SetSwap(g, v));
             if (!animate)

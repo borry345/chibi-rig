@@ -24,8 +24,10 @@ public enum SessionChange
 }
 
 /// <summary>트랙 하나를 이름으로 가리켜요(되돌리기를 해도 그대로 쓸 수 있게).</summary>
-public readonly record struct TrackRef(string? Bone, BoneProp Prop, string? Swap)
+public readonly record struct TrackRef(string? Bone, BoneProp Prop, string? Swap, string? Order = null)
 {
+    public static TrackRef OfOrder(string slot) => new(null, default, null, slot);
+
     public static TrackRef OfBone(string bone, BoneProp prop) => new(bone, prop, null);
     public static TrackRef OfSwap(string swap) => new(null, default, swap);
 
@@ -33,10 +35,11 @@ public readonly record struct TrackRef(string? Bone, BoneProp Prop, string? Swap
     {
         BoneTrack b => OfBone(b.Bone, b.Prop),
         SwapTrack s => OfSwap(s.Swap),
+        OrderTrack o => OfOrder(o.Slot),
         _ => null,
     };
 
-    public Track? Find(ChibiAnimation a) => Swap != null ? a.FindSwapTrack(Swap) : a.FindBoneTrack(Bone!, Prop);
+    public Track? Find(ChibiAnimation a) => Order != null ? a.FindOrderTrack(Order) : Swap != null ? a.FindSwapTrack(Swap) : a.FindBoneTrack(Bone!, Prop);
 }
 
 public readonly record struct KeyRef(TrackRef Track, float T);
@@ -134,7 +137,7 @@ public sealed class EditorSession
     private static bool HasKey(ChibiAnimation a, KeyRef k) => k.Track.Find(a) switch
     {
         BoneTrack b => b.Keys.Any(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon),
-        SwapTrack s => s.Keys.Any(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon),
+        StepTrack s => s.Keys.Any(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon),
         _ => false,
     };
 
@@ -264,7 +267,7 @@ public sealed class EditorSession
         if (Mode == EditorMode.Setup)
         {
             var setup = ChibiPose.Setup(c);
-            foreach (var (swap, value) in _swapPreview)
+            foreach (var (swap, value) in _swapPreview.OrderBy(kv => kv.Key.Contains('.'))) // 파츠 묶음은 나중에
             {
                 if (!c.Swaps.TryGetValue(swap, out var values) || !values.TryGetValue(value, out var map)) continue;
                 foreach (var (slot, attachment) in map)
@@ -537,7 +540,7 @@ public sealed class EditorSession
         Animation?.Tracks.SelectMany(t => t switch
         {
             BoneTrack b => b.Keys.Select(k => k.T),
-            SwapTrack s => s.Keys.Select(k => k.T),
+            StepTrack s => s.Keys.Select(k => k.T),
             _ => [],
         }) ?? [];
 
@@ -561,7 +564,7 @@ public sealed class EditorSession
     public static IEnumerable<float> KeyTimes(Track? t) => t switch
     {
         BoneTrack b => b.Keys.Select(k => k.T),
-        SwapTrack s => s.Keys.Select(k => k.T),
+        StepTrack s => s.Keys.Select(k => k.T),
         _ => [],
     };
 
@@ -583,6 +586,112 @@ public sealed class EditorSession
             }
         }
         Raise(SessionChange.Selection | SessionChange.Pose);
+    }
+
+    /// <summary>행 이름을 누름: 뼈 행이면 그 뼈를, 그리는 순서 행이면 그 그림을 골라요.</summary>
+    public void SelectRow(TrackRef row)
+    {
+        if (row.Bone != null) SelectBone(row.Bone);
+        else if (row.Order != null) SelectSlot(row.Order);
+    }
+
+    /// <summary>행을 to 번째 행 자리로 옮겨요(to = 행 개수면 맨 아래).</summary>
+    public void MoveRow(TrackRef row, int to)
+    {
+        if (AnimationName == null || Animation is not { } a) return;
+        var rows = Rows();
+        int from = rows.IndexOf(row);
+        if (from < 0) return;
+        to = Math.Clamp(to, 0, rows.Count);
+        if (to == from || to == from + 1) return;
+        var track = row.Find(a);
+        var before = to < rows.Count ? rows[to].Find(a) : null;
+        if (track != null) Doc.MoveTrack(AnimationName, track, before);
+    }
+
+    /// <summary>행의 시각 t 에 키를 넣어요(값은 그 시각에 보이던 값). 넣은 키가 골라지고 시각도 거기로 가요.</summary>
+    public void AddKeyAt(TrackRef row, double t)
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation is not { } a) return;
+        float kt = MathF.Round((float)Math.Clamp(t, 0, a.Duration), 3);
+        var key = new KeyRef(row, kt);
+        if (!HasKey(a, key))
+        {
+            switch (row.Find(a))
+            {
+                case BoneTrack bt:
+                    var (x, y) = bt.Sample(kt);
+                    var curve = bt.Keys.LastOrDefault(k => k.T <= kt, bt.Keys[0]).Curve;
+                    Doc.SetBoneKey(AnimationName, bt.Bone, bt.Prop, kt, x, y, curve);
+                    break;
+                case SwapTrack st when st.Sample(kt) is { } v:
+                    Doc.SetSwapKey(AnimationName, st.Swap, kt, v);
+                    break;
+                case OrderTrack ot:
+                    Doc.SetOrderKey(AnimationName, ot.Slot, kt, ot.Sample(kt) ?? OrderTrack.Default);
+                    break;
+                default:
+                    return;
+            }
+        }
+        Scrub(kt);
+        SelectKey(key);
+    }
+
+    // ───────────────────────── 그리는 순서 ─────────────────────────
+
+    /// <summary>칸의 지금 시각 순서 값(키가 없으면 default).</summary>
+    public string OrderValue(string slot) => Animation?.FindOrderTrack(slot)?.Sample(KeyT) ?? OrderTrack.Default;
+
+    public KeyState OrderKeyState(string slot) =>
+        Animation != null && HasKey(Animation, new KeyRef(TrackRef.OfOrder(slot), KeyT)) ? KeyState.Keyed : KeyState.None;
+
+    /// <summary>지금 시각에 순서 키를 넣어요(자동 키와 상관없이 바로).</summary>
+    public void SetOrder(string slot, string value)
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation == null) return;
+        Doc.SetOrderKey(AnimationName, slot, KeyT, value);
+    }
+
+    public void ToggleOrderKey(string slot)
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation == null) return;
+        if (OrderKeyState(slot) == KeyState.Keyed) Doc.RemoveOrderKey(AnimationName, slot, KeyT);
+        else Doc.SetOrderKey(AnimationName, slot, KeyT, OrderValue(slot));
+    }
+
+    /// <summary>뼈와 그 자식 뼈들에 붙은, 지금 보이는 그림의 칸들.</summary>
+    public List<string> SlotsUnder(string bone)
+    {
+        var c = Character;
+        var bones = new HashSet<string> { bone };
+        foreach (var b in c.Bones)
+            if (b.Parent != null && bones.Contains(b.Parent)) bones.Add(b.Name);
+        var pose = CurrentPose();
+        var result = new List<string>();
+        for (int i = 0; i < c.Slots.Count; i++)
+            if (pose.SlotAttachments[i] != null && bones.Contains(BoneOfSlot(c.Slots[i].Name))) result.Add(c.Slots[i].Name);
+        return result;
+    }
+
+    /// <summary>뼈와 자식 뼈의 그림 모두에 지금 시각의 순서 키를 넣어요(되돌리기 한 번).</summary>
+    public void SetOrderUnder(string bone, string value)
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation is not { } a) return;
+        Doc.BeginChange();
+        try
+        {
+            foreach (string slot in SlotsUnder(bone))
+            {
+                // 원래 자리로 돌릴 때, 순서를 바꾼 적이 없는 칸에는 키를 만들지 않아요.
+                if (value == OrderTrack.Default && a.FindOrderTrack(slot) == null) continue;
+                Doc.SetOrderKey(AnimationName, slot, KeyT, value);
+            }
+        }
+        finally
+        {
+            Doc.EndChange();
+        }
     }
 
     public void SelectKeys(IEnumerable<KeyRef> keys, bool add = false)
@@ -629,7 +738,7 @@ public sealed class EditorSession
                 int i = bt.Keys.FindIndex(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon);
                 if (i >= 0) clips.Add(new KeyClip(k.Track, k.T - first, bt.Keys[i], null));
             }
-            else if (k.Track.Find(a) is SwapTrack st)
+            else if (k.Track.Find(a) is StepTrack st)
             {
                 int i = st.Keys.FindIndex(o => Math.Abs(o.T - k.T) < EditorDocument.KeyEpsilon);
                 if (i >= 0) clips.Add(new KeyClip(k.Track, k.T - first, default, st.Keys[i].Value));
@@ -764,7 +873,7 @@ public sealed class EditorSession
         var c = Character;
         var pose = DrawPose();
         var skin = Skeleton.ComputeSkinning(c, pose);
-        for (int s = 0; s < c.Slots.Count; s++)
+        foreach (int s in pose.DrawOrder)
         {
             string? name = pose.SlotAttachments[s];
             if (name == null || !c.Attachments.TryGetValue(name, out var a)) continue;

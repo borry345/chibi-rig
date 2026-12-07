@@ -93,6 +93,8 @@ public sealed class ChibiPlayer
         if (Animation is { } anim)
         {
             float t = AnimationTime;
+            Dictionary<int, string>? moves = null;
+            List<(string Swap, string Value)>? parts = null;
             foreach (var track in anim.Tracks)
             {
                 if (track is BoneTrack bt)
@@ -110,13 +112,26 @@ public sealed class ChibiPlayer
                 }
                 else if (track is SwapTrack st && st.Sample(t) is { } value)
                 {
-                    ApplySwap(pose, st.Swap, value, null);
+                    // 파츠 묶음(이름에 점)은 트랙 순서와 상관없이 다른 묶음 뒤에 적용해요.
+                    if (st.Swap.Contains('.')) (parts ??= []).Add((st.Swap, value));
+                    else ApplySwap(pose, st.Swap, value, null);
+                }
+                else if (track is OrderTrack ot && ot.Sample(t) is { } order && order != OrderTrack.Default)
+                {
+                    int si = c.SlotIndex(ot.Slot);
+                    if (si >= 0) (moves ??= [])[si] = order;
                 }
             }
+            if (parts != null)
+                foreach (var (swap, value) in parts) ApplySwap(pose, swap, value, null);
+            if (moves != null) pose.ApplyOrder(c, moves);
         }
 
         // ③ 앱이 한 SetSwap
-        foreach (var (swap, value) in _appSwaps) ApplySwap(pose, swap, value, null);
+        foreach (var (swap, value) in _appSwaps)
+            if (!swap.Contains('.')) ApplySwap(pose, swap, value, null);
+        foreach (var (swap, value) in _appSwaps)
+            if (swap.Contains('.')) ApplySwap(pose, swap, value, null);
 
         // ④ 공통 동작: 회전·이동은 더하고 크기는 곱해요. pulse 는 칸을 덮어써요.
         if (!CommonEnabled || Common == null) return;

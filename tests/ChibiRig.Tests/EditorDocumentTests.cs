@@ -217,4 +217,35 @@ public class EditorDocumentTests
             Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void 동작을_복제하면_같은_내용의_새_동작이_생겨요()
+    {
+        var c = TestArt.TinyCharacter();
+        c.Animations["a"] = new ChibiAnimation { Name = "a", Duration = 1.5f, Loop = false };
+        var doc = new EditorDocument("unused", c);
+        doc.SetBoneKey("a", "arm", BoneProp.Rotate, 0.5f, 30);
+        doc.SetOrderKey("a", "body", 0, OrderTrack.Front);
+        doc.DuplicateAnimation("a", "b");
+        var b = doc.Character.Animations["b"];
+        Assert.Equal("b", b.Name);
+        Assert.Equal(doc.Character.Animations["a"].ToJson().Replace("\"a\"", "\"b\""), b.ToJson());
+        doc.SetBoneKey("b", "arm", BoneProp.Rotate, 0.5f, 60);   // 베낀 것을 고쳐도 원래 것은 그대로
+        Assert.Equal(30, doc.Character.Animations["a"].FindBoneTrack("arm", BoneProp.Rotate)!.Keys[0].X);
+        Assert.Throws<InvalidOperationException>(() => doc.DuplicateAnimation("a", "B"));
+        Assert.Throws<InvalidOperationException>(() => doc.DuplicateAnimation("no_such", "c"));
+    }
+
+    [Fact]
+    public void 칸의_그리는_순서를_옮기고_되돌릴_수_있어요()
+    {
+        var doc = new EditorDocument("unused", TestArt.TinyCharacter());
+        doc.MoveSlot("body", 0);
+        Assert.Equal(["body", "arm"], doc.Character.Slots.Select(s => s.Name));
+        doc.MoveSlot("body", 99);   // 끝을 넘으면 맨 뒤
+        Assert.Equal(["arm", "body"], doc.Character.Slots.Select(s => s.Name));
+        doc.Undo();
+        Assert.Equal(["body", "arm"], doc.Character.Slots.Select(s => s.Name));
+        Assert.Throws<InvalidOperationException>(() => doc.MoveSlot("no_such", 0));
+    }
 }

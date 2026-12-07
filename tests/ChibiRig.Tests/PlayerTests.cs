@@ -249,4 +249,115 @@ public class PlayerTests
             Directory.Delete(dir, true);
         }
     }
+
+    [Fact]
+    public void 그리는_순서_트랙은_칸을_동작_중에만_옮겨요()
+    {
+        var c = TestArt.TinyCharacter();   // 칸: arm(앞), body(뒤). arm 을 body 위로 겹치게 옮겨요
+        c.Attachments["arm"].Rect = new RectF(30, 24, 16, 6);
+        var anim = ChibiAnimation.Parse("""
+        {"format": "chibi-rig-animation", "version": 1, "name": "o", "duration": 2, "loop": false,
+         "tracks": [{"type": "order", "slot": "body", "keys": [{"t": 0.5, "v": "front"}, {"t": 1.5, "v": "default"}]},
+                    {"type": "order", "slot": "arm", "keys": [{"t": 0, "v": "nonsense"}]}]}
+        """);
+        Assert.Equal(anim.ToJson(), ChibiAnimation.Parse(anim.ToJson()).ToJson());
+        var p = new ChibiPlayer(c);
+        p.Play(anim);
+
+        SKColor At(double t)
+        {
+            p.Seek(t);
+            using var bmp = ChibiRenderer.RenderToBitmap(c, p.ComputePose(), 64, 64);
+            return bmp.GetPixel(34, 27);
+        }
+        Assert.Equal(SKColors.Blue, At(0.2));   // 첫 키 앞은 원래 자리
+        Assert.Equal(SKColors.Red, At(1.0));    // body 가 앞
+        Assert.Equal(SKColors.Blue, At(1.8));   // 원래대로
+    }
+
+    [Fact]
+    public void 순서_값_앞으로_뒤로_바로_앞을_계산해요()
+    {
+        var c = new ChibiCharacter { CanvasWidth = 8, CanvasHeight = 8 };
+        c.Bones.Add(new Bone { Name = "root", Parent = null });
+        foreach (string n in new[] { "a", "b", "c", "d", "e" }) c.Slots.Add(new Slot { Name = n, Attachment = null });
+        var pose = ChibiPose.Setup(c);
+        int[] Order(params (int Slot, string Value)[] moves)
+        {
+            pose.ApplyOrder(c, moves.ToDictionary(m => m.Slot, m => m.Value));
+            return [.. pose.DrawOrder];
+        }
+        Assert.Equal([0, 1, 2, 3, 4], Order());
+        Assert.Equal([2, 4, 0, 1, 3], Order((4, "front"), (2, "front")));       // 같이 올린 것끼리는 원래 앞뒤
+        Assert.Equal([1, 2, 3, 4, 0], Order((0, "back")));
+        Assert.Equal([0, 3, 4, 1, 2], Order((3, "above:b"), (4, "above:b")));
+        Assert.Equal([4, 1, 0, 2, 3], Order((0, "above:c"), (4, "front")));
+        Assert.Equal([0, 1, 2, 3, 4], Order((0, "above:zzz"), (1, "above:b")));  // 없는 칸·자기 자신
+        Assert.Equal([0, 2, 1, 3, 4], Order((1, "above:d"), (2, "above:b")));    // b 가 옮겨지는 중이라 c 는 제자리
+    }
+
+    /// <summary>눈 둘·입·홍조(평소 빈 칸)가 있는 얼굴. 표정: default, smile(눈·입·홍조), oh(입만), calm(눈만).</summary>
+    private static ChibiCharacter Face()
+    {
+        var c = new ChibiCharacter { CanvasWidth = 64, CanvasHeight = 64 };
+        c.Bones.Add(new Bone { Name = "root", Parent = null });
+        string[] slots = ["eyelash_l", "eyelash_r", "mouth", "blush"];
+        foreach (string s in slots) c.Slots.Add(new Slot { Name = s, Attachment = s == "blush" ? null : s });
+        foreach (string a in new[] { "eyelash_l", "eyelash_r", "mouth", "s/eyelash_l", "s/eyelash_r", "s/mouth", "s/blush", "o/mouth", "c/eyelash_l", "c/eyelash_r" })
+            c.Attachments[a] = TestArt.Region(a, "root", 1, 1, 2, 2, SKColors.Black);
+        c.Swaps["face"] = new()
+        {
+            ["default"] = new() { ["eyelash_l"] = "eyelash_l", ["eyelash_r"] = "eyelash_r", ["mouth"] = "mouth", ["blush"] = null },
+            ["smile"] = new() { ["eyelash_l"] = "s/eyelash_l", ["eyelash_r"] = "s/eyelash_r", ["mouth"] = "s/mouth", ["blush"] = "s/blush" },
+            ["oh"] = new() { ["eyelash_l"] = "eyelash_l", ["eyelash_r"] = "eyelash_r", ["mouth"] = "o/mouth", ["blush"] = null },
+            ["calm"] = new() { ["eyelash_l"] = "c/eyelash_l", ["eyelash_r"] = "c/eyelash_r", ["mouth"] = "mouth", ["blush"] = null },
+        };
+        c.Swaps["hand"] = new() { ["default"] = new() { ["mouth"] = "mouth" } };   // 칸 하나짜리는 파츠를 안 만들어요
+        c.Validate();
+        return c;
+    }
+
+    [Fact]
+    public void 표정_묶음에서_파츠별_묶음을_만들어요()
+    {
+        var c = Face();
+        Assert.Equal(3, ChibiRig.Authoring.SwapParts.Generate(c));
+        Assert.Equal(["default", "normal", "smile", "calm"], c.Swaps["face.eyes"].Keys);   // oh 의 눈은 normal 과 같아서 빠져요
+        Assert.Equal(["default", "normal", "smile", "oh"], c.Swaps["face.mouth"].Keys);
+        Assert.Equal(["default", "none", "smile"], c.Swaps["face.blush"].Keys);
+        Assert.Empty(c.Swaps["face.eyes"]["default"]);
+        Assert.Equal(2, c.Swaps["face.eyes"]["calm"].Count);
+        Assert.Equal(3, ChibiRig.Authoring.SwapParts.Generate(c));                           // 다시 만들어도 같아요
+        Assert.Equal(5, c.Swaps.Count);
+        Assert.Equal(CharacterIO.ToJson(c), CharacterIO.ToJson(CharacterIO.Parse(CharacterIO.ToJson(c))));
+    }
+
+    [Fact]
+    public void 파츠_묶음은_트랙_순서와_상관없이_표정_위에_덮어써요()
+    {
+        var c = Face();
+        ChibiRig.Authoring.SwapParts.Generate(c);
+        var anim = ChibiAnimation.Parse("""
+        {"format": "chibi-rig-animation", "version": 1, "name": "f", "duration": 2, "loop": false,
+         "tracks": [{"type": "swap", "swap": "face.mouth", "keys": [{"t": 0, "v": "oh"}, {"t": 1, "v": "default"}]},
+                    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}]}]}
+        """);
+        var p = new ChibiPlayer(c);
+        p.Play(anim);
+        string? Slot(string name) => p.ComputePose().SlotAttachments[c.SlotIndex(name)];
+        p.Seek(0.5);
+        Assert.Equal("o/mouth", Slot("mouth"));          // 파츠가 이겨요(트랙은 앞에 있지만)
+        Assert.Equal("s/eyelash_l", Slot("eyelash_l"));  // 나머지는 표정대로
+        Assert.Equal("s/blush", Slot("blush"));
+        p.Seek(1.5);
+        Assert.Equal("s/mouth", Slot("mouth"));          // default = 표정을 따라감
+
+        p.SetSwap("face.blush", "none");                 // 앱에서도 파츠만
+        Assert.Null(Slot("blush"));
+        p.SetSwap("face", "calm");                       // 앱의 표정은 동작의 파츠를 덮고, 앱의 파츠는 그 위에
+        p.Seek(0.5);
+        Assert.Equal("mouth", Slot("mouth"));
+        Assert.Equal("c/eyelash_l", Slot("eyelash_l"));
+        Assert.Null(Slot("blush"));
+    }
 }

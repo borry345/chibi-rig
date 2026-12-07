@@ -534,4 +534,104 @@ public class EditorSessionTests
         doc.Undo(); // 이름 바꾸기
         Assert.True(doc.Character.Animations.ContainsKey("a"));
     }
+
+    [Fact]
+    public void 행_이름을_누르면_그_뼈가_골라지고_행을_끌어_순서를_바꿔요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0, 0);
+        s.Doc.SetBoneKey("a", "hair_t_c_1", BoneProp.Rotate, 0, 0);
+        s.Doc.SetSwapKey("a", "hand", 0, "fist");
+        var head = TrackRef.OfBone("head", BoneProp.Rotate);
+        var hair = TrackRef.OfBone("hair_t_c_1", BoneProp.Rotate);
+        var hand = TrackRef.OfSwap("hand");
+
+        s.SelectRow(hair);
+        Assert.Equal("hair_t_c_1", s.Bone);
+        s.SelectRow(hand); // 그림 바꾸기 행은 고를 뼈가 없어요
+        Assert.Equal("hair_t_c_1", s.Bone);
+
+        s.MoveRow(head, 3); // 맨 아래로
+        Assert.Equal([hair, hand, head], s.Rows());
+        s.MoveRow(hand, 0); // 맨 위로
+        Assert.Equal([hand, hair, head], s.Rows());
+        s.MoveRow(hair, 1); // 제자리
+        s.MoveRow(hair, 2); // 제자리(자기 바로 뒤)
+        Assert.Equal([hand, hair, head], s.Rows());
+        s.Doc.Undo();
+        Assert.Equal([hair, hand, head], s.Rows());
+
+        // 저장하고 다시 읽어도 순서가 남아요
+        var again = ChibiAnimation.Parse(s.Animation!.ToJson());
+        Assert.Equal(["hair_t_c_1", "head"], again.Tracks.OfType<BoneTrack>().Select(t => t.Bone));
+    }
+
+    [Fact]
+    public void 빈_자리_더블클릭은_그_시각에_보이던_값으로_키를_넣어요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 0, 0, 0, Curve.Linear);
+        s.Doc.SetBoneKey("a", "head", BoneProp.Rotate, 1, 40);
+        s.Doc.SetSwapKey("a", "hand", 0, "fist");
+        var head = TrackRef.OfBone("head", BoneProp.Rotate);
+
+        s.AddKeyAt(head, 0.5);
+        var key = Key(s, "head", BoneProp.Rotate, 0.5f);
+        Assert.Equal(20, key.X, 3);                       // 자세는 안 바뀌어요
+        Assert.Equal(CurveKind.Linear, key.Curve.Kind);   // 앞 키의 곡선을 이어받아요
+        Assert.Equal(0.5, s.Time, 3);
+        Assert.Equal([new KeyRef(head, 0.5f)], s.SelectedKeys);
+
+        s.AddKeyAt(head, 0.5); // 이미 있으면 그대로
+        Assert.Equal(3, s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Count);
+
+        s.AddKeyAt(TrackRef.OfSwap("hand"), 1.5);
+        Assert.Equal(["fist", "fist"], s.Animation!.FindSwapTrack("hand")!.Keys.Select(k => k.Value));
+    }
+
+    [Fact]
+    public void 그리는_순서_키를_넣으면_그_시각부터_칸이_앞으로_와요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        s.SelectSlot("strip");
+        Assert.Equal(OrderTrack.Default, s.OrderValue("strip"));
+        s.SetTime(0.5);
+        s.SetOrder("strip", OrderTrack.Front);
+        Assert.Equal(KeyState.Keyed, s.OrderKeyState("strip"));
+        Assert.Equal([TrackRef.OfOrder("strip")], s.Rows());
+
+        s.SetTime(1);
+        Assert.Equal([2, 0, 1], s.CurrentPose().DrawOrder);   // strip 이 맨 앞
+        Assert.Equal("strip", s.HitSlot(50, 150));
+        s.SetOrder("strip", OrderTrack.Default);
+        Assert.Equal([0, 1, 2], s.CurrentPose().DrawOrder);
+
+        s.SelectRow(TrackRef.OfOrder("strip"));
+        Assert.Equal("strip", s.Slot);
+
+        s.ToggleOrderKey("strip");                            // 1초의 키를 지워요
+        Assert.Equal(KeyState.None, s.OrderKeyState("strip"));
+        Assert.Equal([2, 0, 1], s.CurrentPose().DrawOrder);
+
+        Assert.Throws<InvalidOperationException>(() => s.Doc.SetOrderKey("a", "strip", 0, "above:no_such"));
+        Assert.Throws<InvalidOperationException>(() => s.Doc.SetOrderKey("a", "strip", 0, "sideways"));
+    }
+
+    [Fact]
+    public void 뼈와_자식_뼈의_그림을_한_번에_앞으로_올려요()
+    {
+        var s = Session();
+        s.SetMode(EditorMode.Animate);
+        Assert.Equal(["strip"], s.SlotsUnder("head"));        // mark 는 지금 비어 있어서 빠져요
+        s.SetOrderUnder("head", OrderTrack.Front);
+        Assert.Equal([2, 0, 1], s.CurrentPose().DrawOrder);
+        s.SetOrderUnder("root", OrderTrack.Default);          // 순서를 바꾼 적 없는 hand 에는 키를 안 만들어요
+        Assert.Null(s.Animation!.FindOrderTrack("hand"));
+        Assert.Equal([0, 1, 2], s.CurrentPose().DrawOrder);
+        s.Doc.Undo();
+        Assert.Equal([2, 0, 1], s.CurrentPose().DrawOrder);
+    }
 }
