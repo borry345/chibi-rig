@@ -122,6 +122,9 @@ public partial class App : Application
                 _ => EditorTool.Rotate,
             });
             if (weights && Arg(args, "--bone") is { } paintBone) s.SelectBone(paintBone); // 가중치 도구: 메시를 고른 뒤 칠할 뼈
+            // 검증용: --add-image 묶음 값 파일  (파일 고르기 창 없이 "그림 더하기"를 해요. 복사본에만 써요)
+            int add = Array.IndexOf(args, "--add-image");
+            if (add >= 0 && add + 3 < args.Length) s.AddImage(args[add + 1], args[add + 2], args[add + 3]);
             if (args.Contains("--select-keys") && s.Animation is { } a && s.Bone != null)
                 s.SelectKeys(s.Rows().Where(r => r.Bone == s.Bone).SelectMany(r => EditorSession.KeyTimes(r.Find(a)).Select(k => new KeyRef(r, k))));
         }

@@ -988,6 +988,17 @@ public partial class EditorView : UserControl
         }
         var a = c.Attachments[att];
         bool isMesh = a.Type == Attachment.Mesh;
+        var fileButtons = new List<Button>
+        {
+            Btn("그림 파일 바꾸기…", () =>
+            {
+                if (AskPng($"'{att}' 을 갈아 끼울 그림(PNG) 고르기") is { } file) doc.ReplaceImage(att, file);
+            }),
+        };
+        if (!c.Swaps.Values.Any(v => v.Values.Any(m => m.ContainsKey(slot))))
+            fileButtons.Add(Btn("새 그림 더하기…", () => AskAddImage(s, slot)));
+        Buttons([.. fileButtons]);
+        Hint("'그림 파일 바꾸기'는 이 그림을 쓰는 모든 동작에 반영돼요. 동작 중에만 다른 그림을 쓰려면 아래 '그림 바꾸기'의 + 로 새 값을 더해요.");
         var bones = c.Bones.Select(b => b.Name).ToList();
         Row("지금 그림", new TextBlock { Text = att, TextWrapping = TextWrapping.Wrap });
         Row("종류", Combo(["조각 (통째로 회전)", "메시 (휘어짐)"], isMesh ? "메시 (휘어짐)" : "조각 (통째로 회전)", kind =>
@@ -1219,16 +1230,39 @@ public partial class EditorView : UserControl
             string label = Touches(values) ? "▶ " + shown : shown;
             // 키가 하나도 없으면 처음 그림(default)이 보이는 중이에요.
             var combo = Combo(values.Keys, s.SwapValue(g) ?? (values.ContainsKey("default") ? "default" : null), v => s.SetSwap(g, v));
+            var plus = new Button { Content = "+", Padding = new Thickness(6, 0, 6, 1), MinWidth = 26, FontSize = 14 };
+            string? target = s.AddImageSlot(g);
+            plus.IsEnabled = target != null;
+            plus.ToolTip = target != null
+                ? $"그림 더하기: PNG 를 골라 '{g}' 의 새 값으로 등록해요 (바뀌는 칸: {target})" + (animate ? ". 지금 시각에 키도 넣어요." : "")
+                : "그림 더하기: 이 묶음은 칸이 여럿이에요. 바꿀 그림을 캔버스에서 먼저 골라요.";
+            ToolTipService.SetShowOnDisabled(plus, true);
+            plus.Click += (_, _) => AskAddImage(s, g);
             if (!animate)
             {
-                Row(label, combo);
+                Row(label, combo, plus);
                 continue;
             }
             var key = new Button { Content = "◆", Padding = new Thickness(6, 0, 6, 1), MinWidth = 26, FontSize = 14 };
             PaintKeyButton(key, s.SwapKeyState(g));
             key.Click += (_, _) => Try(() => s.ToggleSwapKey(g));
-            Row(label, combo, key);
+            Row(label, combo, key, plus);
         }
+    }
+
+    private static string? AskPng(string title)
+    {
+        var dialog = new OpenFileDialog { Title = title, Filter = "PNG 그림|*.png" };
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
+
+    private void AskAddImage(EditorSession s, string swap)
+    {
+        if (AskPng($"'{swap}' 에 더할 그림(PNG) 고르기") is not { } file) return;
+        string initial = FinalV2Importer.Normalize(System.IO.Path.GetFileNameWithoutExtension(file));
+        string? value = InputDialog.Ask(Window.GetWindow(this), "그림 더하기", $"'{swap}' 의 새 값 이름", initial);
+        if (string.IsNullOrWhiteSpace(value)) return;
+        Try(() => s.AddImage(swap, value.Trim(), file));
     }
 
     // ── 애니메이트: 이 동작 동안 끌 공통 동작 ──

@@ -56,7 +56,11 @@ public sealed class EditorDocument
         var old = Character;
         var c = CharacterIO.Parse(s.Character);
         foreach (var a in c.Attachments.Values)
-            if (old.Attachments.TryGetValue(a.Name, out var prev)) a.Texture = prev.Texture;
+        {
+            // 같은 파일이면 읽어 둔 그림을 그대로 쓰고, 더하거나 바꾼 그림이면 폴더에서 다시 읽어요.
+            if (old.Attachments.TryGetValue(a.Name, out var prev) && prev.Image == a.Image) a.Texture = prev.Texture;
+            else if (ImageFile(a.Image) is { } path && File.Exists(path)) a.Texture = LoadTexture(path);
+        }
         foreach (var (name, json) in s.Animations) c.Animations[name] = ChibiAnimation.Parse(json);
         Character = c;
     }
@@ -299,6 +303,114 @@ public sealed class EditorDocument
         Character.Bones.Clear();
         Character.Bones.AddRange(ordered);
         foreach (var a in Character.Attachments.Values) a.Invalidate();
+    });
+
+    // ───────────────────────── 그림 더하기·바꾸기 ─────────────────────────
+
+    private const int ImagePadding = 2;
+
+    private string? ImageFile(string image) =>
+        image.Length == 0 ? null : Path.Combine(Folder, image.Replace('/', Path.DirectorySeparatorChar));
+
+    private static SKImage LoadTexture(string path)
+    {
+        using var bmp = SKBitmap.Decode(path) ?? throw new InvalidDataException($"그림을 읽지 못했어요: {path}");
+        return SKImage.FromBitmap(bmp);
+    }
+
+    /// <summary>
+    /// PNG 를 캐릭터 폴더의 images/ 로 가져와요(투명한 가장자리는 잘라 냄). 캔버스와 같은 크기면 그려진 자리 그대로,
+    /// 아니면 like 의 가운데(없으면 캔버스 가운데)에 맞춰요. 같은 이름의 파일은 덮어쓰지 않고 ~2, ~3 을 붙여요.
+    /// </summary>
+    private (string Image, RectF Rect, SKImage Texture) ImportImage(string file, string name, RectF? like)
+    {
+        using var bmp = ImageTools.DecodeUnpremul(file);
+        var box = ImageTools.OpaqueBounds(bmp, 0) ?? throw new InvalidOperationException("그림이 전부 투명해요.");
+        int x0 = Math.Max(0, box.X0 - ImagePadding), y0 = Math.Max(0, box.Y0 - ImagePadding);
+        int x1 = Math.Min(bmp.Width - 1, box.X1 + ImagePadding), y1 = Math.Min(bmp.Height - 1, box.Y1 + ImagePadding);
+        int w = x1 - x0 + 1, h = y1 - y0 + 1;
+        float px, py;
+        if (bmp.Width == Character.CanvasWidth && bmp.Height == Character.CanvasHeight) (px, py) = (x0, y0);
+        else
+        {
+            float cx = like is { } r ? r.X + r.W / 2 : Character.CanvasWidth / 2f, cy = like is { } q ? q.Y + q.H / 2 : Character.CanvasHeight / 2f;
+            (px, py) = (MathF.Round(cx - w / 2f), MathF.Round(cy - h / 2f));
+        }
+        string image = $"images/{name}.png";
+        for (int n = 2; File.Exists(ImageFile(image)!); n++) image = $"images/{name}~{n}.png";
+        string path = ImageFile(image)!;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var crop = ImageTools.Crop(bmp, x0, y0, w, h)) ImageTools.SavePng(crop, path);
+        return (image, new RectF(px, py, w, h), LoadTexture(path));
+    }
+
+    /// <summary>묶음이 바꾸는 칸들(값들에 적힌 칸을 모두 모은 것).</summary>
+    public static List<string> SwapSlots(ChibiCharacter c, string swap) =>
+        c.Swaps.TryGetValue(swap, out var values) ? values.Values.SelectMany(m => m.Keys).Distinct().ToList() : [];
+
+    private static void CheckName(string value)
+    {
+        if (value.Length == 0 || value.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || value.Contains('~'))
+            throw new InvalidOperationException("값 이름은 파일 이름으로 쓸 수 있어야 해요.");
+    }
+
+    /// <summary>
+    /// 묶음에 새 값을 더해요: slot 칸에 file 의 그림이 들어가고, 묶음의 나머지 칸은 shown(지금 보이는 그림) 그대로예요.
+    /// 묶음이 없고 이름이 칸 이름과 같으면 새로 만들어요(default = 처음 그림). 만든 그림 이름을 돌려줘요.
+    /// </summary>
+    public string AddSwapValue(string swap, string value, string slot, string file, IReadOnlyDictionary<string, string?>? shown = null)
+    {
+        string name = "";
+        Do(() =>
+        {
+            var c = Character;
+            CheckName(value);
+            int si = c.SlotIndex(slot);
+            if (si < 0) throw new InvalidOperationException($"칸 '{slot}' 이 없어요.");
+            if (!c.Swaps.TryGetValue(swap, out var values))
+            {
+                if (swap != slot) throw new InvalidOperationException($"묶음 '{swap}' 이 없어요.");
+                values = new() { ["default"] = new() { [slot] = c.Slots[si].Attachment } };
+                c.Swaps[swap] = values;
+            }
+            if (values.ContainsKey(value)) throw new InvalidOperationException($"'{swap}' 에 값 '{value}' 가 이미 있어요.");
+            var slots = SwapSlots(c, swap);
+            if (!slots.Contains(slot)) throw new InvalidOperationException($"묶음 '{swap}' 은 칸 '{slot}' 을 바꾸지 않아요.");
+
+            // 본뜰 그림: 그 칸에 지금 보이는 것 → 처음 그림 → 그 칸에 들어갈 수 있는 아무 그림
+            string? likeName = shown != null && shown.TryGetValue(slot, out string? sv) && sv != null ? sv : c.Slots[si].Attachment;
+            likeName ??= c.Swaps.Values.SelectMany(v => v.Values).Select(m => m.GetValueOrDefault(slot)).FirstOrDefault(n => n != null);
+            var like = likeName != null ? c.Attachments.GetValueOrDefault(likeName) : null;
+            string bone = like == null ? c.Bones[0].Name : like.Type == Attachment.Mesh ? MeshAuthoring.ReadGen(like).Parent : like.Bone!;
+
+            name = slots.Count == 1 ? $"{swap}/{value}" : $"{swap}/{value}/{slot}";
+            for (int n = 2; c.Attachments.ContainsKey(name); n++) name = (slots.Count == 1 ? $"{swap}/{value}" : $"{swap}/{value}/{slot}") + $"~{n}";
+            var (image, rect, texture) = ImportImage(file, name, like?.Rect);
+            c.Attachments[name] = new Attachment { Name = name, Type = Attachment.Region, Image = image, Rect = rect, Bone = bone, Texture = texture };
+
+            var map = new Dictionary<string, string?>();
+            foreach (string s in slots)
+                map[s] = shown != null && shown.TryGetValue(s, out string? v) ? v : c.Slots[c.SlotIndex(s)].Attachment;
+            map[slot] = name;
+            values[value] = map;
+        });
+        return name;
+    }
+
+    /// <summary>그림의 PNG 를 다른 파일로 갈아 끼워요. 이 그림을 쓰는 모든 동작에 반영돼요. 메시는 같은 설정으로 다시 만들어요.</summary>
+    public void ReplaceImage(string attachment, string file) => Do(() =>
+    {
+        if (!Character.Attachments.TryGetValue(attachment, out var a)) throw new InvalidOperationException($"그림 '{attachment}' 이 없어요.");
+        var (image, rect, texture) = ImportImage(file, attachment, a.Rect);
+        a.Image = image;
+        a.Rect = rect;
+        a.Texture = texture;
+        if (a.Type == Attachment.Mesh)
+        {
+            var gen = MeshAuthoring.ReadGen(a);
+            MeshAuthoring.MakeMesh(Character, attachment, gen.Parent, gen.Chains, gen.Spacing);
+        }
+        a.Invalidate();
     });
 
     // ───────────────────────── 그리는 순서 ─────────────────────────

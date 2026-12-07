@@ -24,7 +24,7 @@ def P(*ds):
     return o
 
 
-def anim(name, dur, loop, frames, swaps=None, off=None, curve="smooth"):
+def anim(name, dur, loop, frames, swaps=None, off=None, curve="smooth", orders=None):
     keys = []
     for _, p in frames:
         for k in p:
@@ -48,6 +48,9 @@ def anim(name, dur, loop, frames, swaps=None, off=None, curve="smooth"):
         tracks.append({"type": "bone", "bone": bone, "prop": PROP[pr], "keys": ks})
     for g, ks in (swaps or {}).items():
         tracks.append({"type": "swap", "swap": g, "keys": [{"t": t, "v": v} for t, v in ks]})
+    # 그리는 순서: 칸 → [(시각, default|front|back|above:칸)]
+    for slot, ks in (orders or {}).items():
+        tracks.append({"type": "order", "slot": slot, "keys": [{"t": t, "v": v} for t, v in ks]})
     d = {"format": "chibi-rig-animation", "version": 1, "name": name, "duration": dur, "loop": loop}
     if off:
         d["commonOff"] = off
@@ -344,11 +347,46 @@ A["nod"] = anim("nod", 1.4, False, [(0, {}), (0.2, {"head": 9, "body": 2}), (0.4
                                    (0.95, {"head": -2}), (1.4, {})], swaps={"face": [(0, "smile")]}, off=["blink"])
 
 # clap: 가슴 앞에 두 손을 모으고 잔박수
-CL = P(near(-2, 84), {"upperarm_r": -18, "body": 2})
-a = P(CL, {"forearm_l": 84, "forearm_r": -84, "root.t": [0, 0]})
-b = P(CL, {"forearm_l": 74, "forearm_r": -72, "root.t": [0, -3]})
-A["clap"] = anim("clap", 0.3, True, [(0, a), (0.15, b), (0.3, a)], swaps={"face": [(0, "smile")], "hand_l": [(0, "open")], "hand_r": [(0, "open")]},
-                 off=["blink"])
+# 사용자가 편집기로 잡은 자세(2026-12-08)를 다듬은 것: 두 아래팔을 뒤집어 턱 아래로 접고, 손을 가슴 앞에서 작게 여닫아요.
+# 팔과 손은 동작 동안 맨 앞에 그려요(오른팔은 원래 몸 뒤에 있어요).
+LEAN_FL, LEAN_FR = 46, -51          # 아래팔을 뒤집었을 때 서 있는 그림과 겹치는 각도(미쿠 그림에 맞춰 잰 값)
+FLIP_FORE = {"forearm_l.s": [-1, 1], "forearm_r.s": [-1, 1]}
+CLAP_SLOTS = ["hand_l", "forearm_l", "cloth_lower_l", "hand_r", "forearm_r", "cloth_lower_r"]
+CLAP_C = P(FLIP_FORE, {"upperarm_l": -8, "forearm_l": -85, "upperarm_r": -22, "forearm_r": -245, "forearm_r.t": [0, 25]})   # 손이 맞닿음
+CLAP_O = P(FLIP_FORE, {"upperarm_l": -10, "forearm_l": -99, "upperarm_r": -20, "forearm_r": -231, "forearm_r.t": [0, 25]})  # 조금 벌림
+CLAP_W = P(FLIP_FORE, {"upperarm_l": -14, "forearm_l": -118, "upperarm_r": -15, "forearm_r": -212, "forearm_r.t": [0, 25]})  # 치기 전에 크게 벌림
+CLAP_FACE = {"face": [(0, "smile")], "hand_l": [(0, "default")], "hand_r": [(0, "default")]}
+
+
+def clap_loop(name, base, y0):
+    """박수 네 번(0.3초에 한 번)에 고개가 한 번 좌우로 오가요. 벌릴 때 몸이 살짝 들려요."""
+    fr = []
+    for i in range(9):
+        t = round(i * 0.15, 3)
+        sway = 3 * (1 if i in (0, 8) else -1 if i == 4 else 0.7 if i in (1, 7) else -0.7 if i in (3, 5) else 0)
+        fr.append((t, P(base, CLAP_C if i % 2 == 0 else CLAP_O,
+                        {"head": -sway, "body": 2 + sway * 0.4, "root.t": [0, y0 - (0 if i % 2 == 0 else 3)]})))
+    return anim(name, 1.2, True, fr, swaps=CLAP_FACE, off=["blink"], orders={s: [(0, "front")] for s in CLAP_SLOTS}), fr[0][1]
+
+
+def clap_init(name, start, first, y0, base):
+    """start 자세에서 손을 올려 크게 벌렸다가 첫 박수(first = 반복 동작의 첫 자세)까지."""
+    wide = P(base, CLAP_W, {"head": -2, "body": 1, "root.t": [0, y0 - 4]})
+    return anim(name, 0.5, False, [(0, start), (0.34, wide), (0.5, first)], swaps=CLAP_FACE, off=["blink"],
+                orders={s: [(0.12, "front")] for s in CLAP_SLOTS})
+
+
+# 서서: stand 의 첫 자세를 아래팔만 뒤집은 채로 같은 자리에 오게 적은 것에서 시작해요
+A["clap"], c0 = clap_loop("clap", {}, 0)
+st = P(STAND0, FLIP_FORE, {"forearm_l": LEAN_FL + STAND0.get("forearm_l", 0), "forearm_r": LEAN_FR + STAND0.get("forearm_r", 0),
+                           "forearm_r.t": [0, 0]})
+A["clap_init"] = clap_init("clap_init", st, c0, 0, {})
+
+# 앉아서: sit 의 첫 자세에서 시작. sit 은 위팔(_l)을 뒤집어 쓰니까, 같은 자리에 오는 안 뒤집은 값으로 바꿔 적어요
+A["sit_clap"], c0 = clap_loop("sit_clap", SEAT, 70)
+st = P(SIT0, FLIP_FORE, {"upperarm_l.s": [1, 1], "upperarm_l": SIT0["upperarm_l"] - 2 * LEAN_AL,
+                         "forearm_l": LEAN_FL - SIT0["forearm_l"], "forearm_r": LEAN_FR + SIT0["forearm_r"], "forearm_r.t": [0, 0]})
+A["sit_clap_init"] = clap_init("sit_clap_init", st, c0, 70, SEAT)
 
 # ---------- hum (앉아서), hum2 (서서) ----------
 a = P(SEAT, SIT_ARMS, {"body": -4, "head": -5})

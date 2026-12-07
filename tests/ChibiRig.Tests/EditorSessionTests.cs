@@ -634,4 +634,88 @@ public class EditorSessionTests
         s.Doc.Undo();
         Assert.Equal([2, 0, 1], s.CurrentPose().DrawOrder);
     }
+
+    /// <summary>폴더에 저장된 캐릭터로 여는 세션(그림 파일을 더하는 시험용)과 시험용 PNG 둘.</summary>
+    private static (EditorSession S, string Small, string Full) SessionOnDisk()
+    {
+        var c = Session().Character;
+        string dir = TestArt.TempFolder();
+        foreach (var a in c.Attachments.Values)
+        {
+            using var bmp = SKBitmap.FromImage(a.Texture!);
+            TestArt.SavePng(bmp, Path.Combine(dir, a.Image));
+        }
+        CharacterIO.Save(c, dir);
+        foreach (var anim in c.Animations.Values) CharacterIO.SaveAnimation(anim, dir);
+        string small = Path.Combine(dir, "src_small.png"), full = Path.Combine(dir, "src_full.png");
+        using (var bmp = TestArt.Rect(20, 20, 4, 4, 10, 12, SKColors.Purple)) TestArt.SavePng(bmp, small);     // 가장자리가 투명한 작은 그림
+        using (var bmp = TestArt.Rect(400, 400, 300, 50, 10, 10, SKColors.Purple)) TestArt.SavePng(bmp, full); // 캔버스 크기
+        return (new EditorSession(EditorDocument.Open(dir)), small, full);
+    }
+
+    [Fact]
+    public void 애니메이트에서_그림을_더하면_새_값이_생기고_지금_시각에_키가_들어가요()
+    {
+        var (s, small, _) = SessionOnDisk();
+        s.SetMode(EditorMode.Animate);
+        s.SetTime(0.5);
+        Assert.Null(s.AddImageSlot("hand"));            // 칸이 둘(hand, mark)인 묶음: 그림을 골라야 해요
+        Assert.Throws<InvalidOperationException>(() => s.AddImage("hand", "star", small));
+        s.SelectSlot("hand");
+        Assert.Equal("hand", s.AddImageSlot("hand"));
+        s.AddImage("hand", "star", small);
+
+        var c = s.Character;
+        var a = c.Attachments["hand/star/hand"];
+        Assert.Equal("root", a.Bone);
+        Assert.Equal(new RectF(97, 96, 14, 16), a.Rect);   // 10×12 + 여백 2, 손 그림(100,100,8,8)의 가운데에
+        Assert.True(File.Exists(Path.Combine(s.Doc.Folder, "images", "hand", "star", "hand.png")));
+        Assert.Equal("hand/star/hand", c.Swaps["hand"]["star"]["hand"]);
+        Assert.Null(c.Swaps["hand"]["star"]["mark"]);      // 나머지 칸은 보이던 그대로
+        Assert.Equal("star", s.Animation!.FindSwapTrack("hand")!.Keys.Single(k => k.T == 0.5f).Value);
+        Assert.Equal("hand/star/hand", s.CurrentPose().SlotAttachments[0]);
+        Assert.Throws<InvalidOperationException>(() => s.AddImage("hand", "star", small));   // 같은 값 이름
+
+        s.Doc.Undo();                                      // 등록과 키가 한 번에 되돌려져요
+        Assert.False(s.Character.Swaps["hand"].ContainsKey("star"));
+        Assert.Null(s.Animation!.FindSwapTrack("hand"));
+        s.Doc.Redo();                                      // 다시 하면 그림도 폴더에서 다시 읽어요
+        Assert.NotNull(s.Character.Attachments["hand/star/hand"].Texture);
+
+        s.Doc.Save();
+        var again = CharacterIO.Load(s.Doc.Folder);
+        Assert.NotNull(again.Attachments["hand/star/hand"].Texture);
+        Assert.Equal("star", again.Animations["a"].FindSwapTrack("hand")!.Keys[0].Value);
+    }
+
+    [Fact]
+    public void 설정에서_묶음이_없는_칸에_그림을_더하고_그림_파일을_갈아_끼워요()
+    {
+        var (s, small, full) = SessionOnDisk();
+        s.SelectSlot("strip");
+        s.AddImage("strip", "alt", full);                  // strip 은 어느 묶음에도 없어요 → 칸 이름으로 묶음을 만들어요
+        var c = s.Character;
+        Assert.Equal(["default", "alt"], c.Swaps["strip"].Keys);
+        Assert.Equal("strip", c.Swaps["strip"]["default"]["strip"]);
+        Assert.Equal(new RectF(298, 48, 14, 14), c.Attachments["strip/alt"].Rect);   // 캔버스 크기 그림은 그려진 자리 그대로
+        Assert.Equal("head", c.Attachments["strip/alt"].Bone);                       // 메시였던 strip 의 부모 뼈
+        Assert.Equal("alt", s.SwapValue("strip"));         // 설정 모드에서는 미리 보기로 골라져요
+        Assert.Equal("strip/alt", s.CurrentPose().SlotAttachments[2]);
+
+        var before = c.Attachments["hand"].Texture;
+        s.Doc.ReplaceImage("hand", small);
+        var hand = s.Character.Attachments["hand"];
+        Assert.Equal("images/hand~2.png", hand.Image);     // 있던 파일은 덮어쓰지 않아요
+        Assert.Equal(new RectF(97, 96, 14, 16), hand.Rect);
+        Assert.NotSame(before, hand.Texture);
+        s.Doc.Undo();
+        Assert.Equal("images/hand.png", s.Character.Attachments["hand"].Image);
+        Assert.Equal(8, s.Character.Attachments["hand"].Texture!.Width);             // 되돌리면 옛 그림을 다시 읽어요
+
+        s.Doc.ReplaceImage("strip", small);                // 메시는 같은 체인으로 다시 만들어요
+        var strip = s.Character.Attachments["strip"];
+        Assert.Equal(Attachment.Mesh, strip.Type);
+        Assert.Equal(strip.Vertices.Length / 2, strip.Weights.Length);
+        s.Character.Validate();
+    }
 }

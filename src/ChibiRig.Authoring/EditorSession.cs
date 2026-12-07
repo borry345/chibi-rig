@@ -638,6 +638,50 @@ public sealed class EditorSession
         SelectKey(key);
     }
 
+    // ───────────────────────── 그림 더하기 ─────────────────────────
+
+    /// <summary>"그림 더하기"가 바꿀 칸: 묶음의 칸이 하나면 그 칸, 여럿이면 고른 그림의 칸(묶음에 없으면 null).</summary>
+    public string? AddImageSlot(string swap)
+    {
+        var slots = EditorDocument.SwapSlots(Character, swap);
+        if (slots.Count == 0) return Character.SlotIndex(swap) >= 0 ? swap : null; // 묶음이 아직 없는 칸
+        if (slots.Count == 1) return slots[0];
+        return Slot != null && slots.Contains(Slot) ? Slot : null;
+    }
+
+    /// <summary>
+    /// 묶음에 새 값(그림 파일)을 더해요. 애니메이트 모드에서는 지금 시각에 그 값의 키도 넣고(되돌리기 한 번),
+    /// 설정 모드에서는 그 값을 미리 보기로 골라요.
+    /// </summary>
+    public void AddImage(string swap, string value, string file)
+    {
+        string slot = AddImageSlot(swap) ?? throw new InvalidOperationException("바꿀 그림을 캔버스에서 먼저 골라요.");
+        var c = Character;
+        var pose = CurrentPose();
+        var shown = EditorDocument.SwapSlots(c, swap).Append(slot).Distinct().Where(s => c.SlotIndex(s) >= 0)
+            .ToDictionary(s => s, s => pose.SlotAttachments[c.SlotIndex(s)]);
+        bool key = Mode == EditorMode.Animate && AnimationName != null && Animation != null;
+        Doc.BeginChange();
+        try
+        {
+            Doc.AddSwapValue(swap, value, slot, file, shown);
+            if (key)
+            {
+                _pendingSwaps.Remove(swap);
+                Doc.SetSwapKey(AnimationName!, swap, KeyT, value);
+            }
+        }
+        finally
+        {
+            Doc.EndChange();
+        }
+        if (!key)
+        {
+            _swapPreview[swap] = value;
+            Raise(SessionChange.Pose | SessionChange.Selection);
+        }
+    }
+
     // ───────────────────────── 그리는 순서 ─────────────────────────
 
     /// <summary>칸의 지금 시각 순서 값(키가 없으면 default).</summary>
