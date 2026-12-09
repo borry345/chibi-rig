@@ -7,9 +7,15 @@ namespace ChibiRig.Editor;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    /// <summary>remember = 최근에 연 캐릭터 같은 위치를 기억할지. 검증용 실행은 false. (DESIGN.md 19장)</summary>
+    public MainWindow(bool remember = true)
     {
         InitializeComponent();
+        if (remember)
+        {
+            EditorViewHost.SettingsFile = SettingsFile;
+            EditorViewHost.Settings = EditorSettings.Load(SettingsFile);
+        }
         View.TitleChanged += title => Title = title;
         try
         {
@@ -24,6 +30,10 @@ public partial class MainWindow : Window
     /// <summary>옆 패널 배치를 기억해 두는 파일(이 PC 의 사용자별 폴더).</summary>
     private static string LayoutFile => System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "chibi-rig", "editor-layout.json");
+
+    /// <summary>최근에 연 캐릭터 등을 기억해 두는 파일(배치 파일 옆).</summary>
+    private static string SettingsFile => System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "chibi-rig", "editor-settings.json");
 
     private void SaveLayout()
     {

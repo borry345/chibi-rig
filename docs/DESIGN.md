@@ -92,6 +92,8 @@ chibi-rig/
   tests/
     ChibiRig.Tests/       xUnit
   rules/common_motions.json               공통 동작 규칙 파일 (기본값)
+  examples/animations/                    공용 동작 43종 (18장. 편집기에 내장, 19장)
+  tools/publish.ps1                       내보내기 (19장) → dist/ (커밋 안 함)
   docs/  samples/(커밋 안 함)
 ```
 - **앱이 참조하는 것은 `ChibiRig.Runtime` + `ChibiRig.Wpf` 둘뿐**이에요. 메시 만들기 같은 무거운 것은 `Authoring` 에만 있어요.
@@ -500,6 +502,7 @@ SKBitmap png = ChibiRenderer.RenderToBitmap(player, width, height); // PNG 용
 
 ## 13. 명령줄 (`ChibiRig.Cli`)
 - `import <final_v2 폴더> <캐릭터 폴더> [--no-mesh]` : 10장 불러오기 + 11장 처음 값 메시까지.
+- `motions <캐릭터 폴더> [--overwrite]` : 편집기에 든 공용 동작 43종을 캐릭터에 넣어요(19장). 이미 있는 이름은 `--overwrite` 일 때만 바꿔요.
 - `render <캐릭터 폴더> [--anim <이름>] [--t <초>] [--flip] [--no-common] [--swap 묶음=값 …] [--pose 뼈=각도 …] [--overlay mesh|bones|weights=<뼈>] [--bg RRGGBB] [--size 픽셀] [--rules 파일] --out a.png` : 한 장. `--anim` 이 없으면 기본 자세, `--t` 가 없으면 0. `--no-common` 은 공통 동작 끄기(기본 자세를 원래 그림과 비교할 때).
 - `sheet <캐릭터 폴더> [--anim <이름>] --frames 8 [--cols <열>] [--duration <초>] --out sheet.png` : 시각을 나눠 한 줄로 붙인 확인 시트(한국어 글자: 맑은 고딕). `--anim` 이 없으면 공통 동작만 `--duration` 초 동안.
 - `bench <캐릭터 폴더> [픽셀]` : 그리기 속도 재기.
@@ -601,3 +604,21 @@ SKBitmap png = ChibiRenderer.RenderToBitmap(player, width, height); // PNG 용
 - 동작의 모양은 사용자 지시로 게임 chibi(`get-game-asset-gfl`·`get-game-asset-ak`)의 렌더된 프레임을 **눈으로 보고 참고**했어요. 키 값·그림·데이터는 가져오지 않았어요.
 - 미쿠에서 안 쓰는 바꿔 끼우기 값: 손 `mic`, 왼손 `peace`, 오른손 `point`. 표정은 모두 써요.
 - 한계: 앉기는 조각을 통째로 돌려 만든 어림이에요(16장). 소품(간식, 물음표·느낌표 말풍선) 그림은 없어요.
+
+## 19. 릴리즈 구조 [사용자 요청 2026-12-09, 세부는 Claude 가 정함]
+개발 폴더(`src/.../bin/Debug`, `samples/_imported`) 없이도 편집기만 건네받아 쓸 수 있게 해요. 재생 라이브러리·파일 형식은 바꾸지 않아요.
+
+- **내보내기:** `tools/publish.ps1` 한 번으로 `dist/` 에 Release 빌드가 나와요(`dist/` 는 커밋 안 함).
+  - `dist/ChibiRigEditor/ChibiRig.Editor.exe` : 편집기. `dist/ChibiRigCli/ChibiRig.Cli.exe` : 명령줄.
+  - 기본은 .NET 을 같이 묶어요(win-x64, 받는 PC 에 .NET 설치가 필요 없어요). `-NoRuntime` 을 주면 묶지 않아 작아지고, 그때는 받는 PC 에 .NET 8 데스크톱 런타임이 있어야 해요.
+  - `-Zip` 을 주면 `dist/ChibiRigEditor.zip`, `dist/ChibiRigCli.zip` 도 만들어요. 이 둘을 GitHub Releases 에 올려요.
+  - 디버그 정보는 넣지 않아요(빌드한 PC 의 경로가 DLL 에 남지 않게).
+- **공용 동작 내장:** `examples/animations/*.json` 43종을 `ChibiRig.Authoring` 에 넣어 둬요(`StockMotions`, 빌드할 때 그 폴더의 파일을 그대로 넣음).
+  - 편집기: 애니메이트 모드의 **공용 동작 넣기** 단추. 캐릭터에 **없는 이름만** 넣고, 이미 있는 동작은 건드리지 않아요(손으로 고친 것을 지키려고). 한 번에 되돌릴 수 있고, 저장해야 파일이 생겨요.
+  - 명령줄: `motions <캐릭터 폴더> [--overwrite]`. `--overwrite` 는 같은 이름도 덮어써요.
+- **위치 기억:** `%LocalAppData%/chibi-rig/editor-settings.json` (`EditorSettings`, 화면 배치 파일 옆).
+  - 최근에 연 캐릭터 폴더 8개 → 위 막대 **최근** 단추의 목록. 없어진 폴더는 목록에서 빠져요.
+  - 폴더 고르기 창은 지난번 자리에서 열려요: 열기 = 마지막 캐릭터 폴더의 윗폴더, 불러오기 원본 = 마지막 원본의 윗폴더, 만들 폴더 = 마지막 캐릭터 폴더의 윗폴더. 기억이 없으면 문서 폴더.
+  - 검증용 실행(`--screenshot`, `--exit-after`)은 이 파일을 읽지도 쓰지도 않아요.
+- **저장 위치:** 그대로 "연 캐릭터 폴더에 저장"이에요. 캐릭터 폴더는 어디에 둬도 되고, 편집기가 따로 작업 폴더를 만들지는 않아요. `samples/_imported` 는 개발 시험용으로만 남아요.
+- **안 하는 것:** 설치 프로그램, 아이콘, 자동 업데이트.

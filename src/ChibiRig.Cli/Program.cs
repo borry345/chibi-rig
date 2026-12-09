@@ -11,6 +11,7 @@ if (args.Length == 0)
     Console.WriteLine("  import <final_v2 폴더> <캐릭터 폴더> [--no-mesh]");
     Console.WriteLine("  parts  <캐릭터 폴더>   (이미 불러온 캐릭터에 표정 파츠별 묶음을 만들어 저장)");
     Console.WriteLine("  hands  <캐릭터 폴더>   (이미 불러온 캐릭터에 손 뼈 hand_l/hand_r 를 만들어 저장)");
+    Console.WriteLine("  motions <캐릭터 폴더> [--overwrite]   (공용 동작을 넣어요. 이미 있는 이름은 --overwrite 일 때만 바꿔요)");
     Console.WriteLine("  render <캐릭터 폴더> [그리기 옵션] --out a.png");
     Console.WriteLine("  sheet  <캐릭터 폴더> [그리기 옵션] --frames 8 [--duration 초] [--cols 열] --out sheet.png");
     Console.WriteLine("  bench  <캐릭터 폴더> [픽셀]");
@@ -48,6 +49,14 @@ try
             doc.Character.Validate();
             doc.Save();
             Console.WriteLine($"손 뼈 {made}개: " + string.Join(", ", doc.Character.Bones.Where(b => b.Name.StartsWith("hand_")).Select(b => $"{b.Name} ({b.PivotX}, {b.PivotY})")));
+            return 0;
+        }
+        case "motions":
+        {
+            var doc = EditorDocument.Open(args[1]);
+            int added = doc.AddStockMotions(args.Contains("--overwrite"));
+            doc.Save();
+            Console.WriteLine($"공용 동작 {StockMotions.Names.Count}개 가운데 {added}개를 넣었어요. 캐릭터의 동작은 모두 {doc.Character.Animations.Count}개예요.");
             return 0;
         }
         case "render":

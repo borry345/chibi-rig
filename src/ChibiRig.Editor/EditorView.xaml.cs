@@ -20,6 +20,11 @@ public partial class EditorView : UserControl
     public EditorSession? Session { get; private set; }
     public event Action<string>? TitleChanged;
 
+    /// <summary>기억해 둔 위치(최근 캐릭터 등). null 이면 기억하지 않아요(검증용 실행). (DESIGN.md 19장)</summary>
+    public EditorSettings? Settings { get; set; }
+    /// <summary>Settings 를 적어 둘 파일.</summary>
+    public string? SettingsFile { get; set; }
+
     private readonly CommonMotions _common = CommonMotions.LoadDefault();
     private readonly Stopwatch _clock = new();
     private TimeSpan _lastFrame;
@@ -79,24 +84,90 @@ public partial class EditorView : UserControl
         Canvas.Fit();
         var warnings = Doc.Character.Warnings;
         if (warnings.Count > 0) SetMessage("경고: " + string.Join(" / ", warnings));
+        if (Settings != null)
+        {
+            Settings.AddRecent(folder);
+            SaveSettings();
+        }
+    }
+
+    private void SaveSettings()
+    {
+        if (Settings != null && SettingsFile != null) Settings.Save(SettingsFile);
+    }
+
+    /// <summary>폴더 고르기 창이 열릴 자리: 기억해 둔 곳, 없으면 문서 폴더.</summary>
+    private static string StartFolder(string? remembered) =>
+        remembered ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+    private void OnRecent(object sender, RoutedEventArgs e)
+    {
+        RecentList.Children.Clear();
+        var folders = Settings?.ExistingRecent() ?? [];
+        if (folders.Count == 0)
+            RecentList.Children.Add(new TextBlock { Text = "최근에 연 캐릭터가 없어요", Margin = new Thickness(6, 4, 6, 4), Foreground = (Brush)FindResource("TextDim") });
+        foreach (string folder in folders)
+        {
+            var button = new Button
+            {
+                Content = System.IO.Path.GetFileName(folder) + "   (" + System.IO.Path.GetDirectoryName(folder) + ")",
+                ToolTip = folder,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 1, 0, 1),
+            };
+            button.Click += (_, _) =>
+            {
+                RecentPopup.IsOpen = false;
+                if (ConfirmLeave()) Try(() => Open(folder));
+            };
+            RecentList.Children.Add(button);
+        }
+        RecentPopup.IsOpen = true;
+    }
+
+    private void OnRecentClosed(object? sender, EventArgs e) => RecentButton.IsChecked = false;
+
+    /// <summary>저장 안 한 것이 있으면 다른 캐릭터를 열기 전에 물어요. 열어도 되면 true.</summary>
+    private bool ConfirmLeave()
+    {
+        if (Doc?.Dirty != true) return true;
+        var r = MessageBox.Show(Window.GetWindow(this), "저장하지 않은 내용이 있어요. 저장할까요?", "chibi-rig 편집기",
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (r == MessageBoxResult.Cancel) return false;
+        if (r == MessageBoxResult.Yes) Doc.Save();
+        return true;
     }
 
     private void OnOpen(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = "캐릭터 폴더(character.json 이 있는 곳) 고르기" };
+        var dialog = new OpenFolderDialog
+        {
+            Title = "캐릭터 폴더(character.json 이 있는 곳) 고르기",
+            InitialDirectory = StartFolder(Settings?.CharacterStart()),
+        };
         if (dialog.ShowDialog() != true) return;
-        Try(() => Open(dialog.FolderName));
+        if (ConfirmLeave()) Try(() => Open(dialog.FolderName));
     }
 
     private void OnImport(object sender, RoutedEventArgs e)
     {
-        var source = new OpenFolderDialog { Title = "final_v2 폴더(rig.json 이 있는 곳) 고르기" };
+        var source = new OpenFolderDialog
+        {
+            Title = "final_v2 폴더(rig.json 이 있는 곳) 고르기",
+            InitialDirectory = StartFolder(Settings?.ImportStart()),
+        };
         if (source.ShowDialog() != true) return;
-        var target = new OpenFolderDialog { Title = "만들 캐릭터 폴더 고르기 (비어 있는 새 폴더)" };
+        var target = new OpenFolderDialog
+        {
+            Title = "만들 캐릭터 폴더 고르기 (비어 있는 새 폴더)",
+            InitialDirectory = StartFolder(Settings?.CharacterStart()),
+        };
         if (target.ShowDialog() != true) return;
+        if (!ConfirmLeave()) return;
         Try(() =>
         {
             var result = FinalV2Importer.Import(source.FolderName, target.FolderName);
+            if (Settings != null) Settings.LastImportSource = source.FolderName;
             Open(target.FolderName);
             if (result.Warnings.Count > 0) SetMessage("불러옴. 경고: " + string.Join(" / ", result.Warnings));
         });
@@ -430,6 +501,26 @@ public partial class EditorView : UserControl
         {
             Doc.NewAnimation(name.Trim());
             Session.SelectAnimation(name.Trim());
+        });
+    }
+
+    private void OnAddStockMotions(object sender, RoutedEventArgs e) => AddStockMotions();
+
+    /// <summary>공용 동작 가운데 이 캐릭터에 없는 것을 넣어요. (DESIGN.md 19장)</summary>
+    public void AddStockMotions()
+    {
+        if (Doc == null || Session == null) return;
+        Try(() =>
+        {
+            int added = Doc.AddStockMotions();
+            int total = StockMotions.Names.Count;
+            SetMessage(added == 0
+                ? $"공용 동작 {total}개가 이미 다 들어 있어요."
+                : added == total
+                    ? $"공용 동작 {added}개를 넣었어요. 저장하면 파일이 생겨요."
+                    : $"공용 동작 {added}개를 넣었어요(이미 있던 {total - added}개는 그대로). 저장하면 파일이 생겨요.");
+            if (added > 0 && Session.AnimationName == null && Doc.Character.Animations.Count > 0)
+                Session.SelectAnimation(Doc.Character.Animations.Keys.Order(StringComparer.Ordinal).First());
         });
     }
 

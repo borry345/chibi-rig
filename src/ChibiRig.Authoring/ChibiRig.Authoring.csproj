@@ -4,6 +4,11 @@
     <ProjectReference Include="..\ChibiRig.Runtime\ChibiRig.Runtime.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 공용 동작 43종을 편집기에 넣어 둬요 (DESIGN.md 19장) -->
+    <EmbeddedResource Include="../../examples/animations/*.json" LogicalName="ChibiRig.stock.%(Filename).json" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -473,6 +473,32 @@ public sealed class EditorDocument
         Character.Animations[name] = copy;
     });
 
+    /// <summary>
+    /// 편집기에 든 공용 동작을 넣어요. 같은 이름(대소문자 무시)이 이미 있으면 overwrite 일 때만 바꿔요.
+    /// 넣거나 바꾼 개수를 돌려줘요. 한 번에 되돌릴 수 있어요. (DESIGN.md 19장)
+    /// </summary>
+    public int AddStockMotions(bool overwrite = false)
+    {
+        var add = new List<ChibiAnimation>();
+        foreach (string name in StockMotions.Names)
+        {
+            string? existing = Character.Animations.Keys.FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+            if (existing != null && !overwrite) continue;
+            add.Add(StockMotions.Load(name));
+        }
+        if (add.Count == 0) return 0;
+        Do(() =>
+        {
+            foreach (var a in add)
+            {
+                foreach (string old in Character.Animations.Keys.Where(k => string.Equals(k, a.Name, StringComparison.OrdinalIgnoreCase)).ToList())
+                    Character.Animations.Remove(old);
+                Character.Animations[a.Name] = a;
+            }
+        });
+        return add.Count;
+    }
+
     public void DeleteAnimation(string name) => Do(() =>
     {
         RequireAnimation(name);

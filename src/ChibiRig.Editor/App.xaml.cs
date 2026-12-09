@@ -40,7 +40,7 @@ public partial class App : Application
             return;
         }
 
-        var window = new MainWindow();
+        var window = new MainWindow(remember: Arg(args, "--exit-after") == null);
         int open = Array.IndexOf(args, "--open");
         if (open >= 0 && open + 1 < args.Length) window.View.Open(args[open + 1]);
         window.Show();
@@ -119,6 +119,7 @@ public partial class App : Application
             else if (args[i] == "--dock-bottom") view.MovePanel(args[i + 1], false);
             else if (args[i] == "--panel") view.ShowPanel(args[i + 1]);
         }
+        if (args.Contains("--add-stock")) view.AddStockMotions();   // 검증용: 공용 동작 넣기 단추를 누른 것처럼
         string show = Arg(args, "--show") ?? "";
         view.SetView(mesh: show.Contains("mesh"), weights: show.Contains("weights"), flip: show.Contains("flip"));
         if (view.Session is { } s)

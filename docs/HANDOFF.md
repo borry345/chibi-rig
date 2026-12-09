@@ -1,6 +1,6 @@
 # 인수인계 (Handoff)
 
-작성: 2026-12-05 (`sd-character-i2l` 세션에서 넘어옴) · 고침: 2026-12-07
+작성: 2026-12-05 (`sd-character-i2l` 세션에서 넘어옴) · 고침: 2026-12-09
 
 표시: **[사용자]** = 사용자가 정함, **[Claude]** = Claude 가 제안함.
 
@@ -11,11 +11,12 @@
 |---|---|
 | 단계 | **단계 1~10 을 만들었어요**(`DESIGN.md` 15장). 지금은 사용자가 편집기와 공용 동작을 써 보고 주는 의견을 반영하는 때예요 ✋ |
 | 설계 문서 | `docs/DESIGN.md`. 사용자는 "추천대로 진행"이라고 했고, 문서 전체를 읽고 승인한 것은 아니에요 |
-| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**107개 통과**) |
+| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`motions`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**114개 통과**) |
 | 공용 동작 | 43종. `examples/animations/`, 만드는 스크립트 `tools/gen_motions.py`(동작을 고칠 때는 스크립트를 고치고 다시 만들어요). 설명은 `DESIGN.md` 18장 |
 | 확인 이미지 | `samples/_check/`(커밋 안 함): `motions/`(동작 시트, 미쿠·테토 × 43종 + 이펙트 싱크 2장 + `박수_네가지.png`), `editor3/`·`editor4/`(편집기 스크린샷, `editor4` 가 최신: 그리는 순서). 불러온 캐릭터는 `samples/_imported/miku`, `teto` |
 | 저장소 | git 저장소로 만들고 첫 커밋을 했어요(2026-12-07, 사용자 요청). 푸시는 아직 안 했어요. 원격: `https://github.com/borry345/chibi-rig` [사용자] |
 | 환경 | .NET 8 SDK 8.0.428 |
+| 릴리즈 구조 | 2026-12-09 [사용자 요청, 세부는 Claude]. `tools/publish.ps1` → `dist/`(커밋 안 함), 공용 동작 43종을 편집기에 내장(**공용 동작 넣기** 단추, `Cli motions`), 최근 캐릭터·폴더 위치 기억(`%LocalAppData%/chibi-rig/editor-settings.json`). `DESIGN.md` 19장. 쓰는 법은 `docs/USER_QUICK_GUIDE.md`. 확인 이미지 `samples/_check/release/`. **최근 목록 팝업과 폴더 고르기 창의 시작 자리는 사람 손으로 아직 안 눌러 봤어요** |
 
 ## 2. 정한 것 (요약)
 자세한 것은 `DESIGN.md` 2장의 "정한 것" 표. 단계별로 무엇을 했고 어떤 의견을 받았는지는 git 기록의 첫 커밋에 든 이 문서에 있어요.
@@ -66,6 +67,8 @@
 - 그리기: `ChibiRig.Cli render samples/_imported/miku --swap face=smile --out a.png`
 - 동작 시트: `ChibiRig.Cli sheet samples/_imported/miku --anim wave --frames 8 --out sheet.png`
 - 편집기: `ChibiRig.Editor --open samples/_imported/miku`
+- 내보내기: `powershell -ExecutionPolicy Bypass -File tools/publish.ps1 [-NoRuntime] [-Zip]` → `dist/ChibiRigEditor/`, `dist/ChibiRigCli/`
+- 공용 동작 넣기: `ChibiRig.Cli motions <캐릭터 폴더> [--overwrite]` (스크린샷에서는 `--add-stock`)
 - 편집기 스크린샷: `ChibiRig.Editor --screenshot <폴더> --open <캐릭터> --mode setup|animate [--tool rotate|translate|scale|create|weights] [--bone 뼈] [--slot 칸] [--show mesh,weights] --size 1280x720 --scale 1.5`
 - 편집기 창 띄워 보기: `ChibiRig.Editor --open <캐릭터> --exit-after 3` (종료 코드 0 = 통과)
 - 본보기 앱: `ChibiRig.SampleApp samples/_imported/miku --anim wave` (오른쪽 클릭 → 끝내기)
