@@ -1,6 +1,6 @@
 # 인수인계 (Handoff)
 
-작성: 2026-12-05 (`sd-character-i2l` 세션에서 넘어옴) · 고침: 2026-12-09
+작성: 2026-12-05 (`sd-character-i2l` 세션에서 넘어옴) · 고침: 2026-12-10
 
 표시: **[사용자]** = 사용자가 정함, **[Claude]** = Claude 가 제안함.
 
@@ -11,10 +11,11 @@
 |---|---|
 | 단계 | **단계 1~10 을 만들었어요**(`DESIGN.md` 15장). 지금은 사용자가 편집기와 공용 동작을 써 보고 주는 의견을 반영하는 때예요 ✋ |
 | 설계 문서 | `docs/DESIGN.md`. 사용자는 "추천대로 진행"이라고 했고, 문서 전체를 읽고 승인한 것은 아니에요 |
-| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`motions`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**114개 통과**) |
+| 코드 | `ChibiRig.sln`: `Runtime`(자세·그리기·형식·동작·공통 동작), `Authoring`(불러오기·메시·가중치·편집 문서), `Cli`(`import`·`parts`·`hands`·`motions`·`commonparts`·`render`·`sheet`·`bench`), `Wpf`(`SkiaSurface`·`ChibiView`), `Editor`(편집기 exe), `SampleApp`(본보기 앱), `tests/ChibiRig.Tests`(**114개 통과**) |
 | 공용 동작 | 43종. `examples/animations/`, 만드는 스크립트 `tools/gen_motions.py`(동작을 고칠 때는 스크립트를 고치고 다시 만들어요). 설명은 `DESIGN.md` 18장 |
+| 공용 표정·손 | 표정 11종·왼손 5종·오른손 6종. `examples/common_parts/`, 만드는 스크립트 `tools/gen_common_parts.py`. 편집기 **공용 표정·손 넣기** 단추, `Cli commonparts`. 설명은 `DESIGN.md` 20장 |
 | 확인 이미지 | `samples/_check/`(커밋 안 함): `motions/`(동작 시트, 미쿠·테토 × 43종 + 이펙트 싱크 2장 + `박수_네가지.png`), `editor3/`·`editor4/`(편집기 스크린샷, `editor4` 가 최신: 그리는 순서). 불러온 캐릭터는 `samples/_imported/miku`, `teto` |
-| 저장소 | git 저장소로 만들고 첫 커밋을 했어요(2026-12-07, 사용자 요청). 푸시는 아직 안 했어요. 원격: `https://github.com/borry345/chibi-rig` [사용자] |
+| 저장소 | 원격 `https://github.com/borry345/chibi-rig`(공개) [사용자]. `main` 에 푸시돼 있고, 릴리즈는 GitHub Releases 의 `v0.1.0`(2026-12-09)·`v0.2.0`(2026-12-10). 커밋·푸시·릴리즈는 사용자가 요청할 때만 해요 |
 | 환경 | .NET 8 SDK 8.0.428 |
 | 릴리즈 구조 | 2026-12-09 [사용자 요청, 세부는 Claude]. `tools/publish.ps1` → `dist/`(커밋 안 함), 공용 동작 43종을 편집기에 내장(**공용 동작 넣기** 단추, `Cli motions`), 최근 캐릭터·폴더 위치 기억(`%LocalAppData%/chibi-rig/editor-settings.json`). `DESIGN.md` 19장. 쓰는 법은 `docs/USER_QUICK_GUIDE.md`. 확인 이미지 `samples/_check/release/`. 최근 목록 팝업과 폴더 고르기 창의 시작 자리는 사용자가 직접 눌러 보고 잘 된다고 확인했어요(2026-12-09). 릴리즈 `v0.1.0` 을 GitHub Releases 에 올렸어요(서명 안 함: 비용 때문에 안 하기로) |
 
@@ -33,7 +34,8 @@
   - 테토 복사본에 넣어 확인: `samples/_check/공용표정_테토.png`, 편집기 화면 `samples/_check/공용표정_편집기_넣기전.png`·`공용표정_편집기_넣은뒤.png`. `samples/_imported/teto` 자체에는 아직 안 넣었어요.
   - 미쿠에서 표정·손을 지운 복사본에 다시 넣으면 원래 `character.json` 과 칸·묶음·그림 자리가 똑같이 나와요.
   - 테토 샘플은 손이 아래팔 그림에 붙어 있어 손은 건너뛰어요. 손 피부색은 안 맞춰요(한계).
-  - 릴리즈 `v0.1.0` 에는 안 들어 있어요(새로 내보내야 해요).
+  - 릴리즈 `v0.2.0` 에 들어 있어요(2026-12-10 올림). 사용자가 확인했어요.
+- **열기·불러오기 원본을 파일 고르기 창으로**(`DESIGN.md` 19장): 폴더 고르기 창에서는 `character.json` 이 안 보여 찾기 힘들다는 의견. 사용자가 직접 눌러 보고 확인했어요(2026-12-10)
 
 ## 2-1. 2026-12-08 에 더한 것 [사용자 요청]
 - 타임라인: 행 이름을 누르면 그 뼈가 골라짐, 행 이름을 끌어 순서 바꾸기, 빈 자리 더블클릭으로 키 넣기 (`DESIGN.md` 12.10)
