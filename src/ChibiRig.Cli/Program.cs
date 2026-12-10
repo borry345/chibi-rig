@@ -12,6 +12,7 @@ if (args.Length == 0)
     Console.WriteLine("  parts  <캐릭터 폴더>   (이미 불러온 캐릭터에 표정 파츠별 묶음을 만들어 저장)");
     Console.WriteLine("  hands  <캐릭터 폴더>   (이미 불러온 캐릭터에 손 뼈 hand_l/hand_r 를 만들어 저장)");
     Console.WriteLine("  motions <캐릭터 폴더> [--overwrite]   (공용 동작을 넣어요. 이미 있는 이름은 --overwrite 일 때만 바꿔요)");
+    Console.WriteLine("  commonparts <캐릭터 폴더>   (공용 표정·손 그림을 넣어요. 이미 있는 값은 건드리지 않아요)");
     Console.WriteLine("  render <캐릭터 폴더> [그리기 옵션] --out a.png");
     Console.WriteLine("  sheet  <캐릭터 폴더> [그리기 옵션] --frames 8 [--duration 초] [--cols 열] --out sheet.png");
     Console.WriteLine("  bench  <캐릭터 폴더> [픽셀]");
@@ -57,6 +58,17 @@ try
             int added = doc.AddStockMotions(args.Contains("--overwrite"));
             doc.Save();
             Console.WriteLine($"공용 동작 {StockMotions.Names.Count}개 가운데 {added}개를 넣었어요. 캐릭터의 동작은 모두 {doc.Character.Animations.Count}개예요.");
+            return 0;
+        }
+        case "commonparts":
+        {
+            var doc = EditorDocument.Open(args[1]);
+            var r = doc.AddCommonParts();
+            if (r.Values > 0) doc.Save();
+            Console.WriteLine(r.Values == 0
+                ? "넣을 공용 표정·손이 없어요(이미 다 있거나 건너뜀)."
+                : $"공용 표정·손: 값 {r.Values}개, 그림 {r.Images}장을 넣었어요. 묶음: {string.Join(", ", doc.Character.Swaps.Keys)}");
+            foreach (string why in r.Skipped) Console.WriteLine(why);
             return 0;
         }
         case "render":

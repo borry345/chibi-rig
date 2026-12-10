@@ -15,7 +15,8 @@ public static class SwapParts
         string name = slot.EndsWith("_l") || slot.EndsWith("_r") ? slot[..^2] : slot;
         return name switch
         {
-            "eyelash" or "irides" or "eyewhite" => "eyes",
+            "eyelash" or "eyewhite" => "eyes",
+            _ when name.StartsWith("irides", StringComparison.Ordinal) => "eyes", // 눈동자 칸 이름은 캐릭터마다 달라요(irides_2 …)
             "eyebrow" => "brows",
             _ => name,
         };

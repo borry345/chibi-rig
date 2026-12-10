@@ -499,6 +499,19 @@ public sealed class EditorDocument
         return add.Count;
     }
 
+    /// <summary>
+    /// 공용 표정·손 가운데 이 캐릭터에 없는 값을 넣어요(그림 파일은 바로 images/ 에 생겨요). 넣을 것이 없으면 아무것도 안 바꿔요.
+    /// (DESIGN.md 20장)
+    /// </summary>
+    public CommonParts.Result AddCommonParts()
+    {
+        var (missing, skipped) = CommonParts.Check(Character);
+        if (missing == 0) return new CommonParts.Result(0, 0, skipped);
+        CommonParts.Result? result = null;
+        Do(() => result = CommonParts.Apply(Character, Folder));
+        return result!;
+    }
+
     public void DeleteAnimation(string name) => Do(() =>
     {
         RequireAnimation(name);

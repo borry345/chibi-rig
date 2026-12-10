@@ -20,6 +20,20 @@ public static class ImageTools
         return bmp;
     }
 
+    public static SKBitmap DecodeUnpremul(byte[] png)
+    {
+        using var data = SKData.CreateCopy(png);
+        using var codec = SKCodec.Create(data) ?? throw new InvalidDataException("그림을 읽지 못했어요.");
+        var bmp = new SKBitmap(Info(codec.Info.Width, codec.Info.Height));
+        var r = codec.GetPixels(bmp.Info, bmp.GetPixels());
+        if (r != SKCodecResult.Success)
+        {
+            bmp.Dispose();
+            throw new InvalidDataException($"그림을 읽지 못했어요({r}).");
+        }
+        return bmp;
+    }
+
     /// <summary>알파 &gt; threshold 인 픽셀의 범위(끝 포함). 없으면 null.</summary>
     public static (int X0, int Y0, int X1, int Y1)? OpaqueBounds(SKBitmap bmp, int threshold)
     {

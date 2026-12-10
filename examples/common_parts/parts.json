@@ -1,0 +1,814 @@
+{
+ "anchors": {
+  "mouth": [
+   551.5,
+   438.0
+  ],
+  "eyelash_l": [
+   498.5,
+   387.5
+  ],
+  "eyewhite_l": [
+   498.5,
+   387.5
+  ],
+  "eyebrow_l": [
+   508.5,
+   326.5
+  ],
+  "hand_l": [
+   423.8,
+   620.8
+  ],
+  "eyelash_r": [
+   607.5,
+   393.0
+  ],
+  "eyewhite_r": [
+   607.5,
+   393.0
+  ],
+  "eyebrow_r": [
+   614.5,
+   333.5
+  ],
+  "hand_r": [
+   649.6,
+   618.6
+  ],
+  "blush": [
+   553.0,
+   390.2
+  ],
+  "tears": [
+   553.0,
+   390.2
+  ],
+  "sweat": [
+   553.0,
+   390.2
+  ],
+  "anger": [
+   553.0,
+   390.2
+  ]
+ },
+ "images": {
+  "face/calm/eyelash_l": {
+   "file": "face/calm/eyelash_l.png",
+   "rect": [
+    462,
+    376,
+    73,
+    25
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/calm/eyelash_r": {
+   "file": "face/calm/eyelash_r.png",
+   "rect": [
+    580,
+    383,
+    45,
+    23
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/calm/eyebrow_l": {
+   "file": "face/calm/eyebrow_l.png",
+   "rect": [
+    477,
+    330,
+    65,
+    13
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/calm/eyebrow_r": {
+   "file": "face/calm/eyebrow_r.png",
+   "rect": [
+    588,
+    336,
+    47,
+    13
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/calm/mouth": {
+   "file": "face/calm/mouth.png",
+   "rect": [
+    543,
+    432,
+    15,
+    12
+   ],
+   "slot": "mouth"
+  },
+  "face/smile/eyelash_l": {
+   "file": "face/smile/eyelash_l.png",
+   "rect": [
+    461,
+    363,
+    76,
+    34
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/smile/eyelash_r": {
+   "file": "face/smile/eyelash_r.png",
+   "rect": [
+    580,
+    370,
+    46,
+    34
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/smile/eyebrow_l": {
+   "file": "face/smile/eyebrow_l.png",
+   "rect": [
+    468,
+    318,
+    74,
+    17
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/smile/eyebrow_r": {
+   "file": "face/smile/eyebrow_r.png",
+   "rect": [
+    590,
+    326,
+    46,
+    19
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/smile/mouth": {
+   "file": "face/smile/mouth.png",
+   "rect": [
+    538,
+    415,
+    33,
+    29
+   ],
+   "slot": "mouth"
+  },
+  "face/smile/blush": {
+   "file": "face/smile/blush.png",
+   "rect": [
+    467,
+    388,
+    154,
+    43
+   ],
+   "slot": "blush"
+  },
+  "face/ah/mouth": {
+   "file": "face/ah/mouth.png",
+   "rect": [
+    532,
+    417,
+    38,
+    36
+   ],
+   "slot": "mouth"
+  },
+  "face/ee/mouth": {
+   "file": "face/ee/mouth.png",
+   "rect": [
+    526,
+    420,
+    52,
+    21
+   ],
+   "slot": "mouth"
+  },
+  "face/oh/mouth": {
+   "file": "face/oh/mouth.png",
+   "rect": [
+    542,
+    425,
+    20,
+    22
+   ],
+   "slot": "mouth"
+  },
+  "face/surprised/eyelash_l": {
+   "file": "face/surprised/eyelash_l.png",
+   "rect": [
+    474,
+    348,
+    61,
+    53
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/surprised/eyelash_r": {
+   "file": "face/surprised/eyelash_r.png",
+   "rect": [
+    582,
+    363,
+    46,
+    48
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/surprised/eyebrow_l": {
+   "file": "face/surprised/eyebrow_l.png",
+   "rect": [
+    491,
+    313,
+    51,
+    29
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/surprised/eyebrow_r": {
+   "file": "face/surprised/eyebrow_r.png",
+   "rect": [
+    585,
+    326,
+    41,
+    22
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/surprised/mouth": {
+   "file": "face/surprised/mouth.png",
+   "rect": [
+    532,
+    415,
+    32,
+    29
+   ],
+   "slot": "mouth"
+  },
+  "face/surprised/sweat": {
+   "file": "face/surprised/sweat.png",
+   "rect": [
+    478,
+    403,
+    15,
+    21
+   ],
+   "slot": "sweat"
+  },
+  "face/sleeping/mouth": {
+   "file": "face/sleeping/mouth.png",
+   "rect": [
+    536,
+    429,
+    24,
+    18
+   ],
+   "slot": "mouth"
+  },
+  "face/pet/blush": {
+   "file": "face/pet/blush.png",
+   "rect": [
+    465,
+    392,
+    157,
+    34
+   ],
+   "slot": "blush"
+  },
+  "face/crying/eyelash_l": {
+   "file": "face/crying/eyelash_l.png",
+   "rect": [
+    464,
+    362,
+    75,
+    26
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/crying/eyelash_r": {
+   "file": "face/crying/eyelash_r.png",
+   "rect": [
+    582,
+    369,
+    47,
+    25
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/crying/eyebrow_l": {
+   "file": "face/crying/eyebrow_l.png",
+   "rect": [
+    489,
+    330,
+    49,
+    13
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/crying/eyebrow_r": {
+   "file": "face/crying/eyebrow_r.png",
+   "rect": [
+    593,
+    336,
+    32,
+    16
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/crying/mouth": {
+   "file": "face/crying/mouth.png",
+   "rect": [
+    542,
+    426,
+    24,
+    17
+   ],
+   "slot": "mouth"
+  },
+  "face/crying/blush": {
+   "file": "face/crying/blush.png",
+   "rect": [
+    462,
+    381,
+    162,
+    49
+   ],
+   "slot": "blush"
+  },
+  "face/crying/tears": {
+   "file": "face/crying/tears.png",
+   "rect": [
+    460,
+    372,
+    172,
+    49
+   ],
+   "slot": "tears"
+  },
+  "face/question/eyelash_l": {
+   "file": "face/question/eyelash_l.png",
+   "rect": [
+    466,
+    346,
+    70,
+    70
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/question/eyelash_r": {
+   "file": "face/question/eyelash_r.png",
+   "rect": [
+    582,
+    350,
+    50,
+    68
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/question/eyewhite_l": {
+   "file": "face/question/eyewhite_l.png",
+   "rect": [
+    475,
+    354,
+    53,
+    58
+   ],
+   "slot": "eyewhite_l"
+  },
+  "face/question/eyewhite_r": {
+   "file": "face/question/eyewhite_r.png",
+   "rect": [
+    587,
+    358,
+    28,
+    56
+   ],
+   "slot": "eyewhite_r"
+  },
+  "face/question/eyebrow_l": {
+   "file": "face/question/eyebrow_l.png",
+   "rect": [
+    508,
+    312,
+    27,
+    16
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/question/eyebrow_r": {
+   "file": "face/question/eyebrow_r.png",
+   "rect": [
+    591,
+    315,
+    24,
+    15
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/question/mouth": {
+   "file": "face/question/mouth.png",
+   "rect": [
+    538,
+    425,
+    31,
+    27
+   ],
+   "slot": "mouth"
+  },
+  "face/question/blush": {
+   "file": "face/question/blush.png",
+   "rect": [
+    467,
+    408,
+    155,
+    27
+   ],
+   "slot": "blush"
+  },
+  "face/angry/eyelash_l": {
+   "file": "face/angry/eyelash_l.png",
+   "rect": [
+    462,
+    347,
+    73,
+    65
+   ],
+   "slot": "eyelash_l"
+  },
+  "face/angry/eyelash_r": {
+   "file": "face/angry/eyelash_r.png",
+   "rect": [
+    582,
+    358,
+    52,
+    57
+   ],
+   "slot": "eyelash_r"
+  },
+  "face/angry/eyebrow_l": {
+   "file": "face/angry/eyebrow_l.png",
+   "rect": [
+    490,
+    320,
+    52,
+    53
+   ],
+   "slot": "eyebrow_l"
+  },
+  "face/angry/eyebrow_r": {
+   "file": "face/angry/eyebrow_r.png",
+   "rect": [
+    538,
+    327,
+    88,
+    49
+   ],
+   "slot": "eyebrow_r"
+  },
+  "face/angry/mouth": {
+   "file": "face/angry/mouth.png",
+   "rect": [
+    518,
+    404,
+    56,
+    54
+   ],
+   "slot": "mouth"
+  },
+  "face/angry/blush": {
+   "file": "face/angry/blush.png",
+   "rect": [
+    464,
+    391,
+    158,
+    46
+   ],
+   "slot": "blush"
+  },
+  "face/angry/anger": {
+   "file": "face/angry/anger.png",
+   "rect": [
+    615,
+    274,
+    44,
+    48
+   ],
+   "slot": "anger"
+  },
+  "hand_l/fist": {
+   "file": "hand_l/fist.png",
+   "rect": [
+    384,
+    609,
+    63,
+    62
+   ],
+   "slot": "hand_l"
+  },
+  "hand_l/open": {
+   "file": "hand_l/open.png",
+   "rect": [
+    371,
+    609,
+    76,
+    82
+   ],
+   "slot": "hand_l"
+  },
+  "hand_l/mic": {
+   "file": "hand_l/mic.png",
+   "rect": [
+    368,
+    606,
+    87,
+    72
+   ],
+   "slot": "hand_l"
+  },
+  "hand_l/peace": {
+   "file": "hand_l/peace.png",
+   "rect": [
+    363,
+    596,
+    83,
+    69
+   ],
+   "slot": "hand_l"
+  },
+  "hand_l/relax": {
+   "file": "hand_l/relax.png",
+   "rect": [
+    391,
+    609,
+    56,
+    77
+   ],
+   "slot": "hand_l"
+  },
+  "hand_r/fist": {
+   "file": "hand_r/fist.png",
+   "rect": [
+    629,
+    612,
+    59,
+    53
+   ],
+   "slot": "hand_r"
+  },
+  "hand_r/open": {
+   "file": "hand_r/open.png",
+   "rect": [
+    629,
+    613,
+    75,
+    75
+   ],
+   "slot": "hand_r"
+  },
+  "hand_r/mic": {
+   "file": "hand_r/mic.png",
+   "rect": [
+    629,
+    612,
+    62,
+    55
+   ],
+   "slot": "hand_r"
+  },
+  "hand_r/peace": {
+   "file": "hand_r/peace.png",
+   "rect": [
+    630,
+    601,
+    79,
+    61
+   ],
+   "slot": "hand_r"
+  },
+  "hand_r/relax": {
+   "file": "hand_r/relax.png",
+   "rect": [
+    629,
+    611,
+    59,
+    69
+   ],
+   "slot": "hand_r"
+  },
+  "hand_r/point": {
+   "file": "hand_r/point.png",
+   "rect": [
+    629,
+    612,
+    75,
+    70
+   ],
+   "slot": "hand_r"
+  }
+ },
+ "swaps": {
+  "face": {
+   "calm": {
+    "eyelash_l": "face/calm/eyelash_l",
+    "eyelash_r": "face/calm/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/calm/eyebrow_l",
+    "eyebrow_r": "face/calm/eyebrow_r",
+    "mouth": "face/calm/mouth",
+    "blush": null,
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "smile": {
+    "eyelash_l": "face/smile/eyelash_l",
+    "eyelash_r": "face/smile/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/smile/eyebrow_l",
+    "eyebrow_r": "face/smile/eyebrow_r",
+    "mouth": "face/smile/mouth",
+    "blush": "face/smile/blush",
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "ah": {
+    "eyelash_l": "=",
+    "eyelash_r": "=",
+    "irides_l": "=",
+    "irides_r": "=",
+    "eyewhite_l": "=",
+    "eyewhite_r": "=",
+    "eyebrow_l": "=",
+    "eyebrow_r": "=",
+    "mouth": "face/ah/mouth",
+    "blush": null,
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "ee": {
+    "eyelash_l": "=",
+    "eyelash_r": "=",
+    "irides_l": "=",
+    "irides_r": "=",
+    "eyewhite_l": "=",
+    "eyewhite_r": "=",
+    "eyebrow_l": "=",
+    "eyebrow_r": "=",
+    "mouth": "face/ee/mouth",
+    "blush": null,
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "oh": {
+    "eyelash_l": "=",
+    "eyelash_r": "=",
+    "irides_l": "=",
+    "irides_r": "=",
+    "eyewhite_l": "=",
+    "eyewhite_r": "=",
+    "eyebrow_l": "=",
+    "eyebrow_r": "=",
+    "mouth": "face/oh/mouth",
+    "blush": null,
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "surprised": {
+    "eyelash_l": "face/surprised/eyelash_l",
+    "eyelash_r": "face/surprised/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/surprised/eyebrow_l",
+    "eyebrow_r": "face/surprised/eyebrow_r",
+    "mouth": "face/surprised/mouth",
+    "blush": null,
+    "sweat": "face/surprised/sweat",
+    "tears": null,
+    "anger": null
+   },
+   "sleeping": {
+    "eyelash_l": "face/calm/eyelash_l",
+    "eyelash_r": "face/calm/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/calm/eyebrow_l",
+    "eyebrow_r": "face/calm/eyebrow_r",
+    "mouth": "face/sleeping/mouth",
+    "blush": null,
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "pet": {
+    "eyelash_l": "face/surprised/eyelash_l",
+    "eyelash_r": "face/surprised/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/surprised/eyebrow_l",
+    "eyebrow_r": "face/surprised/eyebrow_r",
+    "mouth": "face/ah/mouth",
+    "blush": "face/pet/blush",
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "crying": {
+    "eyelash_l": "face/crying/eyelash_l",
+    "eyelash_r": "face/crying/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/crying/eyebrow_l",
+    "eyebrow_r": "face/crying/eyebrow_r",
+    "mouth": "face/crying/mouth",
+    "blush": "face/crying/blush",
+    "sweat": null,
+    "tears": "face/crying/tears",
+    "anger": null
+   },
+   "question": {
+    "eyelash_l": "face/question/eyelash_l",
+    "eyelash_r": "face/question/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": "face/question/eyewhite_l",
+    "eyewhite_r": "face/question/eyewhite_r",
+    "eyebrow_l": "face/question/eyebrow_l",
+    "eyebrow_r": "face/question/eyebrow_r",
+    "mouth": "face/question/mouth",
+    "blush": "face/question/blush",
+    "sweat": null,
+    "tears": null,
+    "anger": null
+   },
+   "angry": {
+    "eyelash_l": "face/angry/eyelash_l",
+    "eyelash_r": "face/angry/eyelash_r",
+    "irides_l": null,
+    "irides_r": null,
+    "eyewhite_l": null,
+    "eyewhite_r": null,
+    "eyebrow_l": "face/angry/eyebrow_l",
+    "eyebrow_r": "face/angry/eyebrow_r",
+    "mouth": "face/angry/mouth",
+    "blush": "face/angry/blush",
+    "sweat": null,
+    "tears": null,
+    "anger": "face/angry/anger"
+   }
+  },
+  "hand_l": {
+   "fist": {
+    "hand_l": "hand_l/fist"
+   },
+   "open": {
+    "hand_l": "hand_l/open"
+   },
+   "mic": {
+    "hand_l": "hand_l/mic"
+   },
+   "peace": {
+    "hand_l": "hand_l/peace"
+   },
+   "relax": {
+    "hand_l": "hand_l/relax"
+   }
+  },
+  "hand_r": {
+   "fist": {
+    "hand_r": "hand_r/fist"
+   },
+   "open": {
+    "hand_r": "hand_r/open"
+   },
+   "mic": {
+    "hand_r": "hand_r/mic"
+   },
+   "peace": {
+    "hand_r": "hand_r/peace"
+   },
+   "relax": {
+    "hand_r": "hand_r/relax"
+   },
+   "point": {
+    "hand_r": "hand_r/point"
+   }
+  }
+ }
+}

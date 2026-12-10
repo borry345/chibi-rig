@@ -140,23 +140,29 @@ public partial class EditorView : UserControl
 
     private void OnOpen(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog
+        if (AskFolderByFile("열 캐릭터의 character.json 고르기 (그 폴더를 열어요)", "character.json", Settings?.CharacterStart()) is not { } folder) return;
+        if (ConfirmLeave()) Try(() => Open(folder));
+    }
+
+    /// <summary>
+    /// 폴더를 그 안의 파일로 골라요: 폴더 고르기 창은 파일이 안 보여서 찾기 힘들어요 [사용자 2026-12-10].
+    /// 모든 파일이 보이고, 어느 파일을 고르든 그 파일이 든 폴더를 돌려줘요. (DESIGN.md 19장)
+    /// </summary>
+    private static string? AskFolderByFile(string title, string marker, string? start)
+    {
+        var dialog = new OpenFileDialog
         {
-            Title = "캐릭터 폴더(character.json 이 있는 곳) 고르기",
-            InitialDirectory = StartFolder(Settings?.CharacterStart()),
+            Title = title,
+            Filter = $"모든 파일|*.*|{marker}|{marker}",
+            InitialDirectory = StartFolder(start),
+            CheckFileExists = true,
         };
-        if (dialog.ShowDialog() != true) return;
-        if (ConfirmLeave()) Try(() => Open(dialog.FolderName));
+        return dialog.ShowDialog() == true ? System.IO.Path.GetDirectoryName(dialog.FileName) : null;
     }
 
     private void OnImport(object sender, RoutedEventArgs e)
     {
-        var source = new OpenFolderDialog
-        {
-            Title = "final_v2 폴더(rig.json 이 있는 곳) 고르기",
-            InitialDirectory = StartFolder(Settings?.ImportStart()),
-        };
-        if (source.ShowDialog() != true) return;
+        if (AskFolderByFile("불러올 final_v2 폴더의 rig.json 고르기", "rig.json", Settings?.ImportStart()) is not { } sourceFolder) return;
         var target = new OpenFolderDialog
         {
             Title = "만들 캐릭터 폴더 고르기 (비어 있는 새 폴더)",
@@ -166,8 +172,8 @@ public partial class EditorView : UserControl
         if (!ConfirmLeave()) return;
         Try(() =>
         {
-            var result = FinalV2Importer.Import(source.FolderName, target.FolderName);
-            if (Settings != null) Settings.LastImportSource = source.FolderName;
+            var result = FinalV2Importer.Import(sourceFolder, target.FolderName);
+            if (Settings != null) Settings.LastImportSource = sourceFolder;
             Open(target.FolderName);
             if (result.Warnings.Count > 0) SetMessage("불러옴. 경고: " + string.Join(" / ", result.Warnings));
         });
@@ -521,6 +527,20 @@ public partial class EditorView : UserControl
                     : $"공용 동작 {added}개를 넣었어요(이미 있던 {total - added}개는 그대로). 저장하면 파일이 생겨요.");
             if (added > 0 && Session.AnimationName == null && Doc.Character.Animations.Count > 0)
                 Session.SelectAnimation(Doc.Character.Animations.Keys.Order(StringComparer.Ordinal).First());
+        });
+    }
+
+    /// <summary>공용 표정·손 가운데 이 캐릭터에 없는 값을 넣어요. (DESIGN.md 20장)</summary>
+    public void AddCommonParts()
+    {
+        if (Doc == null) return;
+        Try(() =>
+        {
+            var r = Doc.AddCommonParts();
+            string skipped = r.Skipped.Count > 0 ? " " + string.Join(" ", r.Skipped) : "";
+            SetMessage((r.Values == 0
+                ? "넣을 공용 표정·손이 없어요(이미 다 있어요)."
+                : $"공용 표정·손을 넣었어요(값 {r.Values}개, 그림 {r.Images}장). 저장하면 캐릭터에 남아요.") + skipped);
         });
     }
 
@@ -886,8 +906,15 @@ public partial class EditorView : UserControl
         if (SwapPanel.Children.Count == 0)
         {
             Header("그림 바꾸기 (표정·손)");
-            Hint("이 캐릭터에는 바꿔 끼울 그림이 없어요.");
+            Hint(s.Character.Swaps.Count == 0 ? "이 캐릭터에는 바꿔 끼울 그림이 없어요. 아래 단추로 공용 표정·손을 넣을 수 있어요." : "동작을 고르면 그 동작에서 바꿀 그림을 정할 수 있어요.");
         }
+        var common = new Button
+        {
+            Content = "공용 표정·손 넣기", Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
+            ToolTip = "미리 넣어 둔 공용 표정(웃음·놀람·울음 등)과 손 모양(주먹·편 손 등)을 이 캐릭터에 넣어요. 이미 있는 값은 건드리지 않아요",
+        };
+        common.Click += (_, _) => AddCommonParts();
+        SwapPanel.Children.Add(common);
         // "공통 동작" 탭: 설정에서는 이 캐릭터의 공통 동작, 애니메이트에서는 이 동작 동안 끌 것
         _panel = CommonPanel;
         if (s.Mode == EditorMode.Setup) BuildCommonProps(s);

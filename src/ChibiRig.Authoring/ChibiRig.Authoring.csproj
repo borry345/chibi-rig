@@ -7,6 +7,8 @@
   <ItemGroup>
     <!-- 공용 동작 43종을 편집기에 넣어 둬요 (DESIGN.md 19장) -->
     <EmbeddedResource Include="../../examples/animations/*.json" LogicalName="ChibiRig.stock.%(Filename).json" />
+    <!-- 공용 표정·손 그림 (DESIGN.md 20장) -->
+    <EmbeddedResource Include="../../examples/common_parts/**/*" LogicalName="ChibiRig.parts/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
   <PropertyGroup>

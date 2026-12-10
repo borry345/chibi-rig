@@ -119,6 +119,7 @@ public partial class App : Application
             else if (args[i] == "--dock-bottom") view.MovePanel(args[i + 1], false);
             else if (args[i] == "--panel") view.ShowPanel(args[i + 1]);
         }
+        if (args.Contains("--add-parts")) view.AddCommonParts();   // 검증용: 공용 표정·손 넣기 단추를 누른 것처럼
         if (args.Contains("--add-stock")) view.AddStockMotions();   // 검증용: 공용 동작 넣기 단추를 누른 것처럼
         string show = Arg(args, "--show") ?? "";
         view.SetView(mesh: show.Contains("mesh"), weights: show.Contains("weights"), flip: show.Contains("flip"));
