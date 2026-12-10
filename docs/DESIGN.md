@@ -615,6 +615,10 @@ SKBitmap png = ChibiRenderer.RenderToBitmap(player, width, height); // PNG 용
   - 기본은 .NET 을 같이 묶어요(win-x64, 받는 PC 에 .NET 설치가 필요 없어요). `-NoRuntime` 을 주면 묶지 않아 작아지고, 그때는 받는 PC 에 .NET 8 데스크톱 런타임이 있어야 해요.
   - `-Zip` 을 주면 `dist/ChibiRigEditor.zip`, `dist/ChibiRigCli.zip` 도 만들어요. 이 둘을 GitHub Releases 에 올려요.
   - 디버그 정보는 넣지 않아요(빌드한 PC 의 경로가 DLL 에 남지 않게).
+- **재생 라이브러리는 NuGet 묶음으로 [사용자 요청 2026-12-11, 다른 팀원에게 넘기려고]:** 같은 스크립트가 `dist/nuget/` 에 `ChibiRig.Runtime.<판>.nupkg`, `ChibiRig.Wpf.<판>.nupkg` 를 만들어요(`-PackOnly` 는 이 둘만).
+  - 받는 쪽은 두 파일을 한 폴더에 두고 그 폴더를 NuGet 원본으로 더한 뒤 `ChibiRig.Wpf` 하나만 설치해요. `ChibiRig.Runtime` 과 SkiaSharp 는 따라와요. 소스는 필요 없어요.
+  - 판 번호는 저장소 맨 위 `Directory.Build.props` 한 곳에 있어요(모든 프로젝트 공통). 재생 라이브러리를 고쳐서 다시 넘길 때는 **판을 올려요**(같은 판으로 다시 만들면 받는 PC 에 남아 있는 옛 것이 그대로 쓰여요).
+  - 묶음에 저장소 주소·만든 사람 이름은 넣지 않아요. nuget.org 같은 공개 저장소에 올리는 것은 안 해요(파일로 건네요).
 - **공용 동작 내장:** `examples/animations/*.json` 43종을 `ChibiRig.Authoring` 에 넣어 둬요(`StockMotions`, 빌드할 때 그 폴더의 파일을 그대로 넣음).
   - 편집기: 애니메이트 모드의 **공용 동작 넣기** 단추. 캐릭터에 **없는 이름만** 넣고, 이미 있는 동작은 건드리지 않아요(손으로 고친 것을 지키려고). 한 번에 되돌릴 수 있고, 저장해야 파일이 생겨요.
   - 명령줄: `motions <캐릭터 폴더> [--overwrite]`. `--overwrite` 는 같은 이름도 덮어써요.

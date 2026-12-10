@@ -28,6 +28,12 @@
 - 이펙트(방망이·손·물음표·번개)와 소리는 **앱이 따로 불러오고 시각도 앱 코드에 적어요**. 시각 표는 `DESIGN.md` 18장 [사용자]
 - 미쿠·테토는 옷·머리만 다르고 나머지 파츠는 같이 쓸 예정 [사용자]
 
+## 2-000. 2026-12-11 재생 라이브러리 NuGet 묶음 [사용자 요청]
+다른 팀원에게 넘기려고 `ChibiRig.Runtime`, `ChibiRig.Wpf` 를 NuGet 묶음으로 내보내게 했어요(`DESIGN.md` 19장, 받는 쪽 쓰는 법은 `USER_QUICK_GUIDE.md` 5장).
+- `tools/publish.ps1` 이 `dist/nuget/` 에 두 `.nupkg` 를 만들어요. 판 번호는 새로 만든 `Directory.Build.props`(지금 0.2.0) 한 곳이에요. 재생 라이브러리를 고쳐 다시 넘길 때는 판을 올려요.
+- 확인: 저장소 밖의 새 WPF 앱이 이 묶음만 설치해서(소스 참조 없이) 테토의 `wave` 를 띄웠어요. 확인 이미지 `samples/_check/nuget_1211/`.
+- 넘길 것: `.nupkg` 두 개 + 캐릭터 폴더(`character.json`, `images/`, `animations/`). 캐릭터 폴더는 저장소에 없으니 따로 건네요.
+
 ## 2-00. 2026-12-11 테토 다시 불러옴 [사용자 요청]
 - 테토 `final_v2` 가 새로 나와(손 레이어 `hand_l`·`hand_r` 가 생김, 레이어 38장) `samples/teto_v2` 를 바꾸고 `samples/_imported/teto` 를 다시 만들었어요: `import` → `motions`(43개) → `commonparts`(표정·손 모두 들어감). 뼈 29개, 칸 36개.
 - 예전 것은 `samples/_old/` 에 옮겨 뒀어요(예전 `_imported/teto` 의 동작은 공용 동작과 똑같아서 잃은 것 없음).
@@ -83,7 +89,7 @@
 - 그리기: `ChibiRig.Cli render samples/_imported/miku --swap face=smile --out a.png`
 - 동작 시트: `ChibiRig.Cli sheet samples/_imported/miku --anim wave --frames 8 --out sheet.png`
 - 편집기: `ChibiRig.Editor --open samples/_imported/miku`
-- 내보내기: `powershell -ExecutionPolicy Bypass -File tools/publish.ps1 [-NoRuntime] [-Zip]` → `dist/ChibiRigEditor/`, `dist/ChibiRigCli/`
+- 내보내기: `powershell -ExecutionPolicy Bypass -File tools/publish.ps1 [-NoRuntime] [-Zip] [-PackOnly]` → `dist/ChibiRigEditor/`, `dist/ChibiRigCli/`, `dist/nuget/`(재생 라이브러리 NuGet 묶음. 판 번호는 `Directory.Build.props`)
 - 공용 동작 넣기: `ChibiRig.Cli motions <캐릭터 폴더> [--overwrite]` (스크린샷에서는 `--add-stock`)
 - 편집기 스크린샷: `ChibiRig.Editor --screenshot <폴더> --open <캐릭터> --mode setup|animate [--tool rotate|translate|scale|create|weights] [--bone 뼈] [--slot 칸] [--show mesh,weights] --size 1280x720 --scale 1.5`
 - 편집기 창 띄워 보기: `ChibiRig.Editor --open <캐릭터> --exit-after 3` (종료 코드 0 = 통과)

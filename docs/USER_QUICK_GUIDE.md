@@ -22,6 +22,7 @@ powershell -ExecutionPolicy Bypass -File tools/publish.ps1
 - `dist/ChibiRigEditor` 폴더를 통째로 다른 PC 에 옮겨도 돌아가요(.NET 이 같이 들어 있어요, 170MB 쯤).
 - `-NoRuntime` 을 붙이면 훨씬 작아지지만, 받는 PC 에 .NET 8 데스크톱 런타임이 깔려 있어야 해요.
 - `-Zip` 을 붙이면 `dist/ChibiRigEditor.zip`, `dist/ChibiRigCli.zip` 도 만들어요.
+- 재생 라이브러리 묶음(`dist/nuget/*.nupkg`)도 같이 나와요. `-PackOnly` 를 붙이면 이것만 만들어요. 쓰는 법은 5장.
 
 아래에서는 줄여서 `Editor`, `Cli` 라고 적어요.
 
@@ -123,5 +124,24 @@ Chibi.FacingRight = true;                     // 좌우 반전 (선택)
 ```
 
 앱에 같이 넣어야 하는 것은 캐릭터 폴더 하나예요(`character.json`, `images/`, `animations/`).
+
+### 소스 없이 묶음(NuGet)으로 받아 쓸 때
+`ChibiRig.Runtime.<판>.nupkg`, `ChibiRig.Wpf.<판>.nupkg` 두 파일을 받았다면 소스는 필요 없어요.
+
+1. 두 파일을 한 폴더에 둬요. 예: 솔루션 폴더 아래 `packages-local/`
+2. 솔루션 폴더에 `nuget.config` 를 만들어 그 폴더를 원본으로 더해요.
+   ```xml
+   <configuration>
+     <packageSources>
+       <add key="chibi-rig" value="packages-local" />
+     </packageSources>
+   </configuration>
+   ```
+3. WPF 프로젝트(.NET 8, `net8.0-windows`)에서 `ChibiRig.Wpf` 하나만 설치해요. `ChibiRig.Runtime` 과 SkiaSharp 는 따라와요.
+   ```
+   dotnet add package ChibiRig.Wpf --version <판>
+   ```
+
+그다음은 위의 XAML·C# 과 똑같아요. 새 판을 받으면 파일을 폴더에 넣고 버전 숫자만 올려요.
 
 `ChibiRig.Runtime` 을 쓰지 않고 폴더를 직접 읽어야 한다면(다른 언어·엔진), 폴더와 JSON 의 구조는 [`FORMAT.md`](FORMAT.md) 에 있어요.

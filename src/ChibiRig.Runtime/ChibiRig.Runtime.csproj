@@ -4,6 +4,9 @@
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <PackageId>ChibiRig.Runtime</PackageId>
+    <Description>chibi-rig 캐릭터 폴더(character.json, images, animations)를 읽고, 동작을 계산하고, SkiaSharp 로 그려요.</Description>
   </PropertyGroup>
 
   <ItemGroup>

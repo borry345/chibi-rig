@@ -1,0 +1,7 @@
+<Project>
+  <!-- 모든 프로젝트가 같이 쓰는 판 번호예요. 릴리즈할 때 여기 한 곳만 올려요. (docs/DESIGN.md 19장) -->
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

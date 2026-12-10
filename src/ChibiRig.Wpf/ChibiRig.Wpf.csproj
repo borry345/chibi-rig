@@ -9,6 +9,9 @@
     <Nullable>enable</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>true</IsPackable>
+    <PackageId>ChibiRig.Wpf</PackageId>
+    <Description>chibi-rig 캐릭터를 WPF 화면에 띄우는 ChibiView 컨트롤이에요. ChibiRig.Runtime 이 같이 따라와요.</Description>
   </PropertyGroup>
 
 </Project>
