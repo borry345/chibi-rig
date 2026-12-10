@@ -123,3 +123,5 @@ Chibi.FacingRight = true;                     // 좌우 반전 (선택)
 ```
 
 앱에 같이 넣어야 하는 것은 캐릭터 폴더 하나예요(`character.json`, `images/`, `animations/`).
+
+`ChibiRig.Runtime` 을 쓰지 않고 폴더를 직접 읽어야 한다면(다른 언어·엔진), 폴더와 JSON 의 구조는 [`FORMAT.md`](FORMAT.md) 에 있어요.

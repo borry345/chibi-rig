@@ -22,7 +22,7 @@ SD chibi 캐릭터용 **규칙 기반 리깅·애니메이션 도구**를 만드
 - 커밋·푸시는 사용자가 요청할 때만. 문서·코드에 개인 경로나 이메일을 넣지 않아요.
 
 ## 폴더
-- `docs/` : 설계·인수인계·배경 문서
+- `docs/` : 설계·인수인계·배경 문서. `FORMAT.md` 는 결과 폴더 형식(형식을 바꾸면 `DESIGN.md` 8장과 같이 고쳐요)
 - `src/`, `tests/`, `rules/`, `examples/`, `ChibiRig.sln` : 코드·공통 동작 규칙·본보기 동작 (.NET 8). 빌드 `dotnet build ChibiRig.sln`, 시험 `dotnet test ChibiRig.sln`
 - `tools/` : `gen_motions.py`(공용 동작 만들기), `gen_common_parts.py`(공용 표정·손 그림 묶음 만들기 → `examples/common_parts/`, `DESIGN.md` 20장), `publish.ps1`(릴리즈용 내보내기 → `dist/`, 커밋 안 함. `DESIGN.md` 19장)
 - `samples/_imported/`, `samples/_check/` : 샘플을 불러온 결과와 확인 이미지 (커밋 안 함)

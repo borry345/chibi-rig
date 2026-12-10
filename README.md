@@ -8,4 +8,6 @@ SD chibi 캐릭터용 규칙 기반 리깅·애니메이션 도구.
 
 처음 쓴다면: **[빠른 사용 안내](docs/USER_QUICK_GUIDE.md)** · 실행 파일은 [Releases](https://github.com/borry345/chibi-rig/releases)
 
+결과 폴더(`character.json`, `images/`, `animations/`)를 직접 읽는다면: **[캐릭터 폴더 형식](docs/FORMAT.md)**
+
 문서: [설계](docs/DESIGN.md) · [인수인계](docs/HANDOFF.md) · [배경](docs/BACKGROUND.md) · [검증정책](docs/검증정책.md)
