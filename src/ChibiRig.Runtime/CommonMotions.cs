@@ -51,6 +51,28 @@ public sealed class PulseMotion : CommonMotion
     public required string Role { get; init; }
     public double[] Intervals = [];
     public double Hold;
+    /// <summary>눈꺼풀로 깜빡이는 설정. 없으면 바꿔 끼우기만 해요. (DESIGN.md 21-3)</summary>
+    public PulseLid? Lid;
+
+    /// <summary>
+    /// 눈꺼풀 깜빡임 값: 1 = 뜸, 0 = 감음. 깜빡임은 Active 와 같은 때에 시작해서 close + closed + open 초 동안 이어져요.
+    /// </summary>
+    public float LidFactor(double time)
+    {
+        if (Lid == null || Intervals.Length == 0) return 1;
+        double cycle = Intervals.Sum() + Hold * Intervals.Length;
+        if (cycle <= 0) return 1;
+        double t = time % cycle, start = 0, best = double.MaxValue;
+        foreach (double wait in Intervals)
+        {
+            start += wait;
+            // 이번 주기에서 시작한 깜빡임, 또는 앞 주기의 끝에서 시작해 넘어온 깜빡임
+            double e = t >= start ? t - start : t + cycle - start;
+            if (e < best) best = e;
+            start += Hold;
+        }
+        return Lid.Factor(best);
+    }
 
     public bool Active(double time)
     {
@@ -66,6 +88,45 @@ public sealed class PulseMotion : CommonMotion
         }
         return false;
     }
+}
+
+/// <summary>눈꺼풀 깜빡임: 뼈의 세로 크기에 곱할 값이 close 초 동안 1 → 0, closed 초 동안 0, open 초 동안 0 → 1.</summary>
+public sealed class PulseLid
+{
+    public required string Bones { get; init; }   // '*' 는 아무 글자
+    public double Close, Closed, Open;
+    /// <summary>값이 이것보다 작은 동안 역할의 그림으로 바꿔 끼워요(BlinkStyle.LidAndImage 일 때).</summary>
+    public float SwapBelow;
+
+    private Regex? _regex;
+
+    public bool Matches(string bone)
+    {
+        _regex ??= new Regex("^" + Regex.Escape(Bones).Replace("\\*", ".*") + "$");
+        return _regex.IsMatch(bone);
+    }
+
+    /// <summary>깜빡임이 시작하고 elapsed 초 지난 때의 값.</summary>
+    public float Factor(double elapsed)
+    {
+        if (elapsed < 0) return 1;
+        if (elapsed < Close) return 1 - Smooth(elapsed / Close);
+        elapsed -= Close;
+        if (elapsed < Closed) return 0;
+        elapsed -= Closed;
+        return elapsed < Open ? Smooth(elapsed / Open) : 1;
+    }
+
+    private static float Smooth(double u) => (float)(u * u * (3 - 2 * u));
+}
+
+/// <summary>눈꺼풀 뼈가 있는 캐릭터의 깜빡임 방식. 앱이 골라요. (DESIGN.md 21-3)</summary>
+public enum BlinkStyle
+{
+    /// <summary>눈꺼풀이 내려오고, 거의 감긴 동안은 감은 눈 그림.</summary>
+    LidAndImage,
+    /// <summary>눈꺼풀만. 다 감기면 속눈썹이 일자.</summary>
+    LidOnly,
 }
 
 public sealed class CommonMotions
@@ -126,6 +187,14 @@ public sealed class CommonMotions
                     Name = name, Role = (string)o["role"]!,
                     Intervals = o["intervals"]!.AsArray().Select(v => (double)v!).ToArray(),
                     Hold = (double?)o["hold"] ?? 0,
+                    Lid = o["lid"] is JsonObject lid ? new PulseLid
+                    {
+                        Bones = (string)lid["bones"]!,
+                        Close = (double?)lid["close"] ?? 0,
+                        Closed = (double?)lid["closed"] ?? 0,
+                        Open = (double?)lid["open"] ?? 0,
+                        SwapBelow = (float?)lid["swapBelow"] ?? 0,
+                    } : null,
                 });
             }
             else

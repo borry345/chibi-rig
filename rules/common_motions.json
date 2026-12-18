@@ -12,7 +12,8 @@
     },
     {
       "name": "blink", "type": "pulse", "role": "eyes_closed",
-      "intervals": [3.2, 4.5, 2.8, 5.1], "hold": 0.12
+      "intervals": [3.2, 4.5, 2.8, 5.1], "hold": 0.12,
+      "lid": {"bones": "eyelid_*", "close": 0.07, "closed": 0.06, "open": 0.11, "swapBelow": 0.25}
     }
   ]
 }

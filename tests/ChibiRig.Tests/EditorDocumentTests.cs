@@ -287,4 +287,17 @@ public class EditorDocumentTests
         Assert.Equal(0.85, old.Split);
         Assert.Null(DockLayout.FromJson("{깨짐"));
     }
+
+    [Fact]
+    public void 고치고_되돌려도_클리핑은_남아요()
+    {
+        var doc = Doc();
+        doc.Character.Slots[doc.Character.SlotIndex("hand")].Clip = "strip";
+        doc.MoveBone("hair_t_c_2", 50, 160);
+        Assert.Equal("strip", doc.Character.Slots[doc.Character.SlotIndex("hand")].Clip);
+        doc.Undo();
+        Assert.Equal("strip", doc.Character.Slots[doc.Character.SlotIndex("hand")].Clip);
+        doc.Redo();
+        Assert.Equal("strip", doc.Character.Slots[doc.Character.SlotIndex("hand")].Clip);
+    }
 }

@@ -20,6 +20,8 @@ public sealed class ChibiPlayer
     public bool FacingRight { get; set; }
     /// <summary>거짓이면 공통 동작을 전부 꺼요.</summary>
     public bool CommonEnabled { get; set; } = true;
+    /// <summary>눈꺼풀 뼈가 있는 캐릭터가 깜빡이는 방식. 뼈가 없는 캐릭터는 늘 그림만 바꿔 끼워요.</summary>
+    public BlinkStyle BlinkStyle { get; set; } = BlinkStyle.LidAndImage;
 
     public ChibiPlayer(ChibiCharacter character, CommonMotions? common = null)
     {
@@ -161,9 +163,24 @@ public sealed class ChibiPlayer
                     }
                 }
             }
-            else if (motion is PulseMotion pulse && pulse.Active(Time) && c.Roles.TryGetValue(pulse.Role, out var role))
+            else if (motion is PulseMotion pulse)
             {
-                ApplySwap(pose, role.Swap, role.Value, role.Slots);
+                // 눈꺼풀 뼈가 있으면 눈꺼풀로, 없으면 그림만 바꿔 끼워요.
+                bool lids = false, swap;
+                if (pulse.Lid is { } lid)
+                {
+                    float factor = pulse.LidFactor(Time);
+                    for (int i = 0; i < c.Bones.Count; i++)
+                    {
+                        if (!lid.Matches(c.Bones[i].Name)) continue;
+                        lids = true;
+                        pose.Bones[i].Sy *= factor;
+                    }
+                    swap = lids ? BlinkStyle == BlinkStyle.LidAndImage && factor < lid.SwapBelow : pulse.Active(Time);
+                }
+                else swap = pulse.Active(Time);
+                if (swap && c.Roles.TryGetValue(pulse.Role, out var role))
+                    ApplySwap(pose, role.Swap, role.Value, role.Slots);
             }
         }
     }

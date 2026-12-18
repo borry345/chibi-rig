@@ -89,6 +89,7 @@ public static partial class FinalV2Importer
             ImportSwaps(c, result, slots, sourceFolder, targetFolder, layerToSlot, slotBone, byFile);
             SwapParts.Generate(c);
         HandBones.Add(c, targetFolder);
+        result.Warnings.AddRange(EyeBones.Add(c, targetFolder).Skipped);
 
         ComputeTips(c, slotBone, slotFile);
         if (meshes)

@@ -123,20 +123,61 @@ public static class ChibiRenderer
         canvas.Concat(ViewMatrix(c, dest, facingRight));
 
         using var paint = new SKPaint();
+        using var maskLayer = new SKPaint { BlendMode = SKBlendMode.DstIn };
         for (int o = pose.DrawOrder.Length - 1; o >= 0; o--) // 뒤 → 앞
         {
             int s = pose.DrawOrder[o];
-            string? name = pose.SlotAttachments[s];
-            if (name == null || !c.Attachments.TryGetValue(name, out var a) || a.Texture == null) continue;
-            var pts = DeformedPoints(c, a, skin);
-            var m = a.Compiled;
-            if (m == null) continue;
-            m.Shader ??= a.Texture.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Sampling);
-            using var vertices = SKVertices.CreateCopy(SKVertexMode.Triangles, pts, m.TexCoords, null, m.Indices);
-            paint.Shader = m.Shader;
-            canvas.DrawVertices(vertices, SKBlendMode.Modulate, paint);
+            if (Prepare(c, pose, skin, s) is not { } own) continue;
+            if (c.Slots[s].Clip is not { } clip)
+            {
+                DrawMesh(canvas, own.Mesh, own.Points, paint);
+                continue;
+            }
+            // 클리핑: 마스크 칸에 지금 끼워진 그림이 있는 곳에서만 그려요. 마스크가 비면 안 그려요. (DESIGN.md 21장)
+            int ms = c.SlotIndex(clip);
+            if (ms < 0 || Prepare(c, pose, skin, ms) is not { } mask) continue;
+            var area = SKRect.Intersect(Bounds(own.Points), Bounds(mask.Points));
+            if (area.IsEmpty) continue;
+            area.Inflate(1, 1);
+            canvas.SaveLayer(area, null);
+            DrawMesh(canvas, own.Mesh, own.Points, paint);
+            // 마스크를 따로 그린 뒤 "겹친 곳만 남기기"로 합쳐요. 마스크 그림 바깥(삼각형이 없는 곳)도 같이 지워져요.
+            canvas.SaveLayer(area, maskLayer);
+            DrawMesh(canvas, mask.Mesh, mask.Points, paint);
+            canvas.Restore();
+            canvas.Restore();
         }
         canvas.Restore();
+    }
+
+    /// <summary>칸에 지금 끼워진 그림과 그 점들의 자리. 그릴 것이 없으면 null.</summary>
+    private static (CompiledMesh Mesh, SKPoint[] Points)? Prepare(ChibiCharacter c, ChibiPose pose, Affine2[] skin, int slot)
+    {
+        string? name = pose.SlotAttachments[slot];
+        if (name == null || !c.Attachments.TryGetValue(name, out var a) || a.Texture == null) return null;
+        var pts = DeformedPoints(c, a, skin);
+        var m = a.Compiled;
+        if (m == null) return null;
+        m.Shader ??= a.Texture.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Sampling);
+        return (m, pts);
+    }
+
+    private static void DrawMesh(SKCanvas canvas, CompiledMesh m, SKPoint[] pts, SKPaint paint)
+    {
+        using var vertices = SKVertices.CreateCopy(SKVertexMode.Triangles, pts, m.TexCoords, null, m.Indices);
+        paint.Shader = m.Shader;
+        canvas.DrawVertices(vertices, SKBlendMode.Modulate, paint);
+        paint.Shader = null;
+    }
+
+    private static SKRect Bounds(SKPoint[] pts)
+    {
+        float l = float.MaxValue, t = float.MaxValue, r = float.MinValue, b = float.MinValue;
+        foreach (var p in pts)
+        {
+            l = Math.Min(l, p.X); t = Math.Min(t, p.Y); r = Math.Max(r, p.X); b = Math.Max(b, p.Y);
+        }
+        return pts.Length == 0 ? SKRect.Empty : new SKRect(l, t, r, b);
     }
 
     /// <summary>투명 바탕의 그림으로 그려요(PNG 저장·시험용).</summary>

@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File tools/publish.ps1
 ```
 
 ## 2. 공용 동작 넣기
-미리 만든 동작 43종(손 흔들기, 박수, 걷기 등)이 편집기 안에 들어 있어요.
+미리 만든 동작 58종(손 흔들기, 박수, 걷기 등)이 편집기 안에 들어 있어요.
 
 - 편집기에서: **애니메이트** 모드 → 타임라인의 **공용 동작 넣기** → `Ctrl+S` 로 저장
 - 명령줄에서: `Cli motions <캐릭터 폴더>`
@@ -53,7 +53,7 @@ powershell -ExecutionPolicy Bypass -File tools/publish.ps1
 - 숨쉬기·머리카락 흔들림·눈 깜빡임은 **공통 동작**이라서 파일 없이도 어떤 동작에나 자동으로 얹혀요.
 
 ### 표정·손 그림이 없는 캐릭터라면
-공용 동작은 `smile`, `fist` 같은 이름으로 표정·손 그림을 불러 써요. 캐릭터에 그 그림이 없으면 표정·손만 안 바뀌어요. 이럴 때는 편집기에 든 공용 표정 11종과 손 모양(왼손 5종, 오른손 6종)을 넣어요.
+공용 동작은 `smile`, `fist` 같은 이름으로 표정·손 그림을 불러 써요. 캐릭터에 그 그림이 없으면 표정·손만 안 바뀌어요. 이럴 때는 편집기에 든 공용 표정 13종과 손 모양(왼손 5종, 오른손 6종)을 넣어요.
 
 - 편집기에서: 옆 패널 **그림 바꾸기** 탭 → 맨 아래 **공용 표정·손 넣기** → `Ctrl+S` 로 저장
 - 명령줄에서: `Cli commonparts <캐릭터 폴더>`
@@ -121,6 +121,7 @@ Cli sheet  <캐릭터 폴더> --anim wave --frames 8 --out sheet.png
 Chibi.Character = CharacterIO.Load(folder);   // 캐릭터 폴더를 읽어서 넘겨요
 Chibi.AnimationName = "wave";                 // 재생할 동작
 Chibi.FacingRight = true;                     // 좌우 반전 (선택)
+Chibi.BlinkStyle = BlinkStyle.LidOnly;        // 깜빡임 방식 (선택). 기본은 LidAndImage
 ```
 
 앱에 같이 넣어야 하는 것은 캐릭터 폴더 하나예요(`character.json`, `images/`, `animations/`).

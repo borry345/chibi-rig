@@ -49,7 +49,7 @@ public class CommonPartsTests
     [Fact]
     public void 공용_표정과_손이_들어_있어요()
     {
-        Assert.Equal(11, CommonParts.Values["face"].Count);
+        Assert.Equal(13, CommonParts.Values["face"].Count);
         Assert.Equal(5, CommonParts.Values["hand_l"].Count);
         Assert.Equal(6, CommonParts.Values["hand_r"].Count);
         Assert.Contains("smile", CommonParts.Values["face"]);
@@ -65,7 +65,7 @@ public class CommonPartsTests
         var r = doc.AddCommonParts();
         var c = doc.Character;
 
-        Assert.Equal(11 + 5, r.Values);
+        Assert.Equal(13 + 5, r.Values);
         Assert.Single(r.Skipped);                                   // 오른손은 칸이 없어서 건너뜀
         Assert.Contains("hand_r", r.Skipped[0]);
         Assert.False(c.Swaps.ContainsKey("hand_r"));
@@ -157,7 +157,7 @@ public class CommonPartsTests
         };
 
         var r = doc.AddCommonParts();
-        Assert.Equal(11 + 4, r.Values);
+        Assert.Equal(13 + 4, r.Values);
         Assert.Equal("mine", c.Swaps["hand_l"]["fist"]["hand_l"]);
         Assert.False(c.Attachments.ContainsKey("hand_l/fist"));
         Assert.Equal("hand_l/open", c.Swaps["hand_l"]["open"]["hand_l"]);

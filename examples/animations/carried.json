@@ -18,14 +18,22 @@
     {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": -14, "curve": "smooth"}, {"t": 0.8, "v": -2, "curve": "smooth"}, {"t": 1.6, "v": -14}]},
     {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -42, "curve": "smooth"}, {"t": 0.8, "v": -30, "curve": "smooth"}, {"t": 1.6, "v": -42}]},
     {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -16, "curve": "smooth"}, {"t": 0.8, "v": -4, "curve": "smooth"}, {"t": 1.6, "v": -16}]},
-    {"type": "bone", "bone": "hair_tail_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -48, "curve": "smooth"}, {"t": 0.8, "v": -36, "curve": "smooth"}, {"t": 1.6, "v": -48}]},
-    {"type": "bone", "bone": "hair_tail_l_2", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
+    {"type": "bone", "bone": "hair_tail_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -21.3, "curve": "smooth"}, {"t": 0.8, "v": -9.3, "curve": "smooth"}, {"t": 1.6, "v": -21.3}]},
+    {"type": "bone", "bone": "hair_tail_l_2", "prop": "rotate", "keys": [{"t": 0, "v": -23}]},
+    {"type": "bone", "bone": "hair_tail_l_3", "prop": "rotate", "keys": [{"t": 0, "v": -12.6}]},
     {"type": "bone", "bone": "hair_tail_r_1", "prop": "rotate", "keys": [{"t": 0, "v": -40, "curve": "smooth"}, {"t": 0.8, "v": -28, "curve": "smooth"}, {"t": 1.6, "v": -40}]},
     {"type": "bone", "bone": "hair_tail_r_2", "prop": "rotate", "keys": [{"t": 0, "v": -12}]},
     {"type": "bone", "bone": "cloth_skirt_l_1", "prop": "rotate", "keys": [{"t": 0, "v": -10}]},
     {"type": "bone", "bone": "cloth_skirt_r_1", "prop": "rotate", "keys": [{"t": 0, "v": -10}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "surprised"}]},
     {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "relax"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "relax"}]}
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "relax"}]},
+    {"type": "order", "slot": "cloth_lower_r", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "cloth_upper_r", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "cloth_lower_r_joint_line", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "hand_r", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "forearm_r", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "upperarm_r", "keys": [{"t": 0, "v": "above:hair_tail_l"}]},
+    {"type": "order", "slot": "forearm_r_joint_line", "keys": [{"t": 0, "v": "above:hair_tail_l"}]}
   ]
 }

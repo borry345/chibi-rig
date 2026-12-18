@@ -202,6 +202,107 @@ public class PlayerTests
         Assert.Equal("eye_closed", p.ComputePose().SlotAttachments[eye]);   // ④ pulse
     }
 
+    private const string LidRules = """
+    {
+      "format": "chibi-rig-common", "version": 1,
+      "motions": [
+        {"name": "blink", "type": "pulse", "role": "eyes_closed", "intervals": [3.2, 4.5], "hold": 0.12,
+         "lid": {"bones": "eyelid_*", "close": 0.07, "closed": 0.06, "open": 0.11, "swapBelow": 0.25}}
+      ]
+    }
+    """;
+
+    /// <summary>눈꺼풀 뼈 둘을 더한 캐릭터. 동작 half 는 눈꺼풀을 0.6 으로 내려요.</summary>
+    private static ChibiCharacter LidCharacter()
+    {
+        var c = Character();
+        c.Bones.Add(new Bone { Name = "eyelid_l", Parent = "body", PivotX = 12, PivotY = 12 });
+        c.Bones.Add(new Bone { Name = "eyelid_r", Parent = "body", PivotX = 20, PivotY = 12 });
+        c.Animations["half"] = ChibiAnimation.Parse("""
+        {"format": "chibi-rig-animation", "version": 1, "name": "half", "duration": 1.0, "loop": true,
+         "tracks": [
+           {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6]}]},
+           {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6]}]}
+         ]}
+        """);
+        c.Validate();
+        return c;
+    }
+
+    [Fact]
+    public void 눈꺼풀_뼈가_있으면_눈꺼풀이_내려왔다_올라와요()
+    {
+        var p = new ChibiPlayer(LidCharacter(), CommonMotions.Parse(LidRules));
+        int eye = p.Character.SlotIndex("eye"), l = p.Character.BoneIndex("eyelid_l"), r = p.Character.BoneIndex("eyelid_r");
+        (float Lid, string? Eye) At(double t)
+        {
+            p.Seek(t);
+            var pose = p.ComputePose();
+            Assert.Equal(pose.Bones[l].Sy, pose.Bones[r].Sy);
+            Near(1, pose.Bones[l].Sx);
+            return (pose.Bones[l].Sy, pose.SlotAttachments[eye]);
+        }
+        Assert.Equal((1f, "eye"), At(3.19));                 // 시작 전
+        var a = At(3.2 + 0.035);                             // 감기는 가운데: 0.5
+        Near(0.5f, a.Lid); Assert.Equal("eye", a.Eye);
+        var b = At(3.2 + 0.06);                              // 거의 감김: 감은 눈 그림
+        Assert.InRange(b.Lid, 0.001f, 0.25f); Assert.Equal("eye_closed", b.Eye);
+        Assert.Equal((0f, "eye_closed"), At(3.2 + 0.10));    // 감은 채
+        var d = At(3.2 + 0.13 + 0.055);                      // 뜨는 가운데: 0.5
+        Near(0.5f, d.Lid); Assert.Equal("eye", d.Eye);
+        Assert.Equal((1f, "eye"), At(3.2 + 0.25));           // 끝난 뒤
+        Near(0.5f, At(3.2 + 0.12 + 4.5 + 0.035).Lid);        // 다음 깜빡임도 예전과 같은 때에 시작해요
+        Near(0.5f, At(3.2 + 0.12 + 4.5 + 0.12 + 3.2 + 0.035).Lid);   // 한 바퀴 돈 뒤에도
+    }
+
+    [Fact]
+    public void 눈꺼풀만_방식은_그림을_안_바꿔요()
+    {
+        var p = new ChibiPlayer(LidCharacter(), CommonMotions.Parse(LidRules)) { BlinkStyle = BlinkStyle.LidOnly };
+        int eye = p.Character.SlotIndex("eye"), l = p.Character.BoneIndex("eyelid_l");
+        p.Seek(3.2 + 0.10);
+        var pose = p.ComputePose();
+        Assert.Equal(0f, pose.Bones[l].Sy);
+        Assert.Equal("eye", pose.SlotAttachments[eye]);
+    }
+
+    [Fact]
+    public void 깜빡임은_동작의_눈꺼풀_값에_곱해져요()
+    {
+        var p = new ChibiPlayer(LidCharacter(), CommonMotions.Parse(LidRules));
+        int l = p.Character.BoneIndex("eyelid_l");
+        p.Play("half");
+        p.Seek(1.0);
+        Near(0.6f, p.ComputePose().Bones[l].Sy);
+        p.Seek(3.2 + 0.035);
+        Near(0.3f, p.ComputePose().Bones[l].Sy);
+        p.Character.Animations["half"].CommonOff.Add("blink");
+        Near(0.6f, p.ComputePose().Bones[l].Sy);             // 끄면 안 움직여요
+    }
+
+    [Fact]
+    public void 눈꺼풀_뼈가_없으면_예전처럼_그림만_바꿔_끼워요()
+    {
+        var old = Player();
+        var now = new ChibiPlayer(Character(), CommonMotions.Parse(LidRules)) { BlinkStyle = BlinkStyle.LidOnly };
+        int eye = old.Character.SlotIndex("eye");
+        for (double t = 3.0; t < 12; t += 0.01)
+        {
+            old.Seek(t); now.Seek(t);
+            Assert.Equal(old.ComputePose().SlotAttachments[eye], now.ComputePose().SlotAttachments[eye]);
+        }
+    }
+
+    [Fact]
+    public void 들어_있는_규칙의_깜빡임에는_눈꺼풀_설정이_있어요()
+    {
+        var blink = CommonMotions.LoadDefault().Motions.OfType<PulseMotion>().Single(m => m.Name == "blink");
+        Assert.NotNull(blink.Lid);
+        Assert.True(blink.Lid!.Matches("eyelid_l"));
+        Assert.False(blink.Lid.Matches("iris_l"));
+        Assert.True(blink.Lid.Close + blink.Lid.Closed + blink.Lid.Open < blink.Intervals.Min());
+    }
+
     [Fact]
     public void Play_는_동작_시각만_0으로_하고_Update_는_둘_다_진행해요()
     {

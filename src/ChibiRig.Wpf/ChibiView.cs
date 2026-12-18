@@ -27,6 +27,10 @@ public class ChibiView : SkiaSurface
         nameof(FacingRight), typeof(bool), typeof(ChibiView),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty BlinkStyleProperty = DependencyProperty.Register(
+        nameof(BlinkStyle), typeof(BlinkStyle), typeof(ChibiView),
+        new FrameworkPropertyMetadata(BlinkStyle.LidAndImage, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty IsPlayingProperty = DependencyProperty.Register(
         nameof(IsPlaying), typeof(bool), typeof(ChibiView), new FrameworkPropertyMetadata(true));
 
@@ -57,6 +61,13 @@ public class ChibiView : SkiaSurface
     {
         get => (bool)GetValue(FacingRightProperty);
         set => SetValue(FacingRightProperty, value);
+    }
+
+    /// <summary>눈꺼풀 뼈가 있는 캐릭터가 깜빡이는 방식.</summary>
+    public BlinkStyle BlinkStyle
+    {
+        get => (BlinkStyle)GetValue(BlinkStyleProperty);
+        set => SetValue(BlinkStyleProperty, value);
     }
 
     public bool IsPlaying
@@ -121,6 +132,7 @@ public class ChibiView : SkiaSurface
         try
         {
             Player.FacingRight = FacingRight;
+            Player.BlinkStyle = BlinkStyle;
             Player.Draw(canvas, new SKRect(0, 0, width, height));
         }
         finally

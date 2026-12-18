@@ -71,7 +71,7 @@ public class FormatTests
     [Fact]
     public void 더_새_판은_열지_않아요()
     {
-        string json = Sample.Replace("\"version\": 1", "\"version\": 2");
+        string json = Sample.Replace("\"version\": 1", $"\"version\": {ChibiCharacter.FormatVersion + 1}");
         Assert.Throws<InvalidDataException>(() => CharacterIO.Parse(json));
     }
 
@@ -80,5 +80,41 @@ public class FormatTests
     {
         string json = Sample.Replace("\"parent\": null, \"pivot\": [32, 60]", "\"parent\": \"hair_x_c_1\", \"pivot\": [32, 60]");
         Assert.Throws<InvalidDataException>(() => CharacterIO.Parse(json));
+    }
+
+    [Fact]
+    public void 클리핑을_쓰면_판_2로_저장하고_다시_읽어요()
+    {
+        Assert.Contains("\"version\": 1", CharacterIO.ToJson(CharacterIO.Parse(Sample)));   // 안 쓰면 그대로 1
+        var c = CharacterIO.Parse(Sample);
+        c.Slots[c.SlotIndex("a")].Clip = "m";
+        string json = CharacterIO.ToJson(c);
+        Assert.Contains("\"version\": 2", json);
+        var again = CharacterIO.Parse(json);
+        Assert.Equal("m", again.Slots[again.SlotIndex("a")].Clip);
+        Assert.Null(again.Slots[again.SlotIndex("m")].Clip);
+        Assert.Empty(again.Warnings);
+    }
+
+    [Theory]
+    [InlineData("nothing")]   // 없는 칸
+    [InlineData("a")]         // 자기 자신
+    public void 잘못된_클리핑은_버리고_경고해요(string mask)
+    {
+        string json = Sample.Replace("{\"name\": \"a\", \"attachment\": \"a\"}", $"{{\"name\": \"a\", \"attachment\": \"a\", \"clip\": \"{mask}\"}}");
+        var c = CharacterIO.Parse(json);
+        Assert.Null(c.Slots[c.SlotIndex("a")].Clip);
+        Assert.Single(c.Warnings);
+    }
+
+    [Fact]
+    public void 겹_클리핑은_버리고_경고해요()
+    {
+        string json = Sample
+            .Replace("{\"name\": \"a\", \"attachment\": \"a\"}", "{\"name\": \"a\", \"attachment\": \"a\", \"clip\": \"m\"}")
+            .Replace("{\"name\": \"m\", \"attachment\": \"m\"}", "{\"name\": \"m\", \"attachment\": \"m\", \"clip\": \"extra\"}");
+        var c = CharacterIO.Parse(json);
+        Assert.Null(c.Slots[c.SlotIndex("a")].Clip);          // 마스크가 또 잘리는 칸이면 안 돼요
+        Assert.Equal("extra", c.Slots[c.SlotIndex("m")].Clip);
     }
 }

@@ -77,11 +77,16 @@ def dump(d):
 
 
 A = {}
-FPS = 12          # 이펙트 그림(쓰다듬는 손 7장, 방망이 14장)을 넘기는 빠르기. pet·bonk 가 여기에 맞춰요.
+FPS = 12          # 이펙트 그림(방망이 14장)을 넘기는 빠르기. bonk 가 여기에 맞춰요.
+PET_FPS = 16      # 쓰다듬는 손 7장을 넘기는 빠르기(사용자, 2026-12-15). pet 이 여기에 맞춰요.
 
 
 def f(n):
     return round(n / FPS, 3)
+
+
+def pf(n):
+    return round(n / PET_FPS, 4)
 
 
 # ---------- 공통 자세 ----------
@@ -227,6 +232,11 @@ A["complete2"] = anim("complete2", 1.8, False, [
           "hand_r": [(0, "default"), (0.14, "peace"), (1.62, "default")]}, off=["blink"])
 
 # ---------- carried ----------
+# 먼 쪽 팔(_r)은 원래 왼쪽 트윈테일·뒷머리보다 뒤에 그려요. 몸을 눕히는 동작에서는 그 머리카락에 가려져 이상해서
+# [사용자 2026-12-14] 왼쪽 트윈테일 바로 앞으로 올려요(몸·다리보다는 뒤). 없는 칸은 건너뛰어요.
+R_ARM = ["cloth_lower_r", "cloth_upper_r", "cloth_lower_r_joint_line", "hand_r", "forearm_r", "upperarm_r", "forearm_r_joint_line"]
+R_ARM_UP = "above:hair_tail_l"
+R_FORE = ["hand_r", "forearm_r", "cloth_lower_r"]      # 아래팔·손만 맨 앞으로 올릴 때 (위팔은 윗옷 뒤에 남아요)
 # 등(뿌리에서 약 390 위)을 잡혀 앞으로 엎어진 채 매달려요. 뿌리를 돌리고 그만큼 옮겨 잡힌 자리가 제자리에 있게 해요.
 def carried_pose(tilt, lag):
     import math
@@ -235,12 +245,14 @@ def carried_pose(tilt, lag):
         "root": tilt, "root.t": [round(-390 * math.sin(r)), round(390 * math.cos(r) - 390 - 30)],
         "head": 8 + lag * 0.5,
         "upperarm_l": -78 - lag, "forearm_l": -8 - lag, "upperarm_r": -36 - lag, "forearm_r": -10 - lag,
-        "hair_tail_l_1": -42 - lag, "hair_tail_l_2": -12, "hair_tail_r_1": -34 - lag, "hair_tail_r_2": -12,
+        # 왼쪽 트윈테일은 머리를 뚫고 떨어지지 않게 덜 젖히고 끝으로 갈수록 말아요(사용자가 편집기로 잡은 첫 자세, 2026-12-15)
+        "hair_tail_l_1": -15.3 - lag, "hair_tail_l_2": -23, "hair_tail_l_3": -12.6, "hair_tail_r_1": -34 - lag, "hair_tail_r_2": -12,
         "cloth_skirt_l_1": -10, "cloth_skirt_r_1": -10,
     })
 
 A["carried"] = anim("carried", 1.6, True, [(0, carried_pose(50, 6)), (0.8, carried_pose(60, -6)), (1.6, carried_pose(50, 6))],
-                    swaps={"face": [(0, "surprised")], "hand_l": [(0, "relax")], "hand_r": [(0, "relax")]}, off=["blink"])
+                    swaps={"face": [(0, "surprised")], "hand_l": [(0, "relax")], "hand_r": [(0, "relax")]}, off=["blink"],
+                    orders={x: [(0, R_ARM_UP)] for x in R_ARM})
 
 # ---------- question (물음표: 고개를 갸웃하며 어깨를 으쓱) ----------
 a = {"head": -4, "body": -1}
@@ -301,7 +313,7 @@ A["bonk"] = anim("bonk", 3.0, False, [
     (f(8.5), {"head.t": [0, -3], "head": -2, "body.s": [0.99, 1.02], "root.t": [-1, 0]}),
     (f(10), {"head.t": [0, 4], "head": 2}),
     (f(13), CRY2), (1.35, CRY1), (1.65, CRY2), (1.95, CRY1), (2.25, CRY2), (2.5, CRY1), (2.7, CRY2), (3.0, {}),
-], swaps={"face": [(0, "default"), (f(4), "surprised"), (f(9), "crying"), (2.85, "default")]}, off=["blink"])
+], swaps={"face": [(0, "default"), (f(4), "ouch"), (f(9), "crying"), (2.85, "default")]}, off=["blink"])
 
 # ---------- angry_m / angry_l (화냄: 중·대), annoyed (발을 동동 구르며 짜증) ----------
 F = {"upperarm_l": 12, "upperarm_r": -12, "body": 5, "head": 4}
@@ -437,9 +449,9 @@ def pdown(sg):
             "upperarm_l": 10, "upperarm_r": -10, "forearm_l": 6, "forearm_r": -6}
 
 
-A["pet"] = anim("pet", f(14), True, [
-    (0, PU), (f(3), pdown(1)), (f(4), P(pdown(1), {"head": 8})), (f(6), P(PO, {"head": -2})), (f(7), PU),
-    (f(10), pdown(-1)), (f(11), P(pdown(-1), {"head": -8})), (f(13), P(PO, {"head": 2})), (f(14), PU),
+A["pet"] = anim("pet", pf(14), True, [
+    (0, PU), (pf(3), pdown(1)), (pf(4), P(pdown(1), {"head": 8})), (pf(6), P(PO, {"head": -2})), (pf(7), PU),
+    (pf(10), pdown(-1)), (pf(11), P(pdown(-1), {"head": -8})), (pf(13), P(PO, {"head": 2})), (pf(14), PU),
 ], swaps={"face": [(0, "smile")]}, off=["blink"])
 
 # ---------- cheer ----------
@@ -487,6 +499,116 @@ b = P(PA, {"forearm_l": 40, "forearm_r": -28, "body": 2, "head": -1})
 A["play_piano"] = anim("play_piano", 0.8, True, [(0, a), (0.4, b), (0.8, a)],
                        swaps={"hand_l": [(0, "open")], "hand_r": [(0, "open")]})
 
+# ---------- fall (떨어지는 중), splat (바닥에 철푸덕) ----------
+# carried 에서 놓으면: fall(반복, 앱이 아래로 옮김) → 바닥에 닿을 때 splat(한 번, 엎어진 채 멈춤) → splat_to_stand / splat_to_sob
+def fall_pose(k):
+    """carried 와 같은 자리·기울기에서 팔다리·머리카락이 위로 쏠려요. k = 허우적거림(-1~1).
+    먼 쪽 팔은 앞으로 뻗고, 오른쪽 트윈테일은 뒤집어 위로 날려요(사용자가 편집기로 잡은 첫 자세, 2026-12-14)."""
+    p = carried_pose(55, 0)
+    p.update(legs(30 + 14 * k, 50 - 20 * k, 44 - 14 * k, 40 + 20 * k))
+    p.update({"head": -6, "upperarm_l": 96 + 16 * k, "forearm_l": 14 + 10 * k, "upperarm_r": -92.7 - 12 * k, "forearm_r": 12 - 10 * k,
+              "hair_tail_l_1": 60 + 6 * k, "hair_tail_l_2": 26, "hair_tail_l_3": 14,
+              "hair_tail_r_1.s": [-1, 1], "hair_tail_r_1": 121.2 + 6 * k, "hair_tail_r_2": 26, "hair_tail_r_3": 14,
+              "cloth_skirt_l_1": 12, "cloth_skirt_r_1": 12})
+    return p
+
+
+A["fall"] = anim("fall", 0.4, True, [(0, fall_pose(1)), (0.2, fall_pose(-1)), (0.4, fall_pose(1))],
+                 swaps={"face": [(0, "surprised")], "hand_l": [(0, "open")], "hand_r": [(0, "open")]}, off=["blink", "hair_sway"],
+                 orders={x: [(0, R_ARM_UP)] for x in R_ARM})
+
+# 엎어진 자세: 뿌리를 앞으로 90도 눕혀요(머리가 오른쪽). 얼굴을 바닥에 박고, 가까운 팔은 접어 얼굴 앞에, 먼 팔은 앞으로 뻗고,
+# 가까운 다리는 무릎을 굽혀 끌어당긴 자세예요(사용자가 편집기로 잡은 splat 0.08초 자세, 2026-12-15).
+FLAT = P(legs(10, 8, -12, 30), {"root": 90, "root.t": [-360, -215], "head": -48.8, "head.t": [7, -31.7],
+                                "thigh_l": -57, "shin_l": 67.8, "thigh_l.t": [44.1, 0],
+                                "upperarm_l": -73, "forearm_l": -96.5, "upperarm_l.t": [12.4, 0],
+                                "upperarm_r": -115, "forearm_r": -27, "upperarm_r.t": [-1.4, -20.3], "hand_r": 34.7, "hand_r.t": [4.3, 22.2],
+                                "hair_tail_l_1": -8, "hair_tail_l_2": -5.1, "hair_tail_l_3": 39.1,   # 바닥에 닿은 뒤(0.34초)의 모양 그대로 둬요(사용자, 2026-12-17·19)
+                                "hair_tail_r_1": 30, "hair_tail_r_2": 20})
+SPLAT_SW = {"face": [(0, "surprised"), (0.08, "ouch")], "hand_l": [(0, "open"), (0.08, "relax")], "hand_r": [(0, "open"), (0.08, "default")]}
+A["splat"] = anim("splat", 1.6, False, [
+    (0, fall_pose(0)),                                   # fall 의 가운데 자세 그대로(이어 틀 때 안 튀게)
+    (0.08, P(FLAT, {"body.s": [0.84, 1.08], "hair_tail_l_1": 24, "hair_tail_l_2": 10, "hair_tail_l_3": 0})),
+    (0.2, P(FLAT, {"root.t": [-360, -240], "body.s": [1.04, 0.98], "head": -40, "forearm_l": -84, "upperarm_r": -124, "shin_l": 54,
+                   "hair_tail_l_1": 10, "hair_tail_l_2": 0, "hair_tail_l_3": -8})),
+    (0.34, P(FLAT, {"body.s": [0.94, 1.03]})),          # 여기서 머리카락이 바닥에 닿아요. 이 뒤로는 머리카락이 안 움직여요
+    (0.5, FLAT), (1.0, FLAT),
+    (1.1, P(FLAT, {"forearm_l": -108, "head": -52, "shin_l": 60})), (1.25, P(FLAT, {"forearm_l": -92})), (1.6, FLAT),
+], swaps=SPLAT_SW, off=["blink", "hair_sway"], orders={x: [(0, R_ARM_UP)] for x in R_ARM})
+
+# ---------- sob (정강이를 양옆으로 벌려 주저앉아, 두 손으로 눈가를 비비며 엉엉) ----------
+# 오른쪽 다리는 다른 앉는 자세처럼 뒤집어요. 먼 쪽 팔은 아래팔·손만 맨 앞에 그려요(위팔은 윗옷 뒤, 손은 얼굴·머리카락 앞).
+SOB = P(legs(20, 80, -20, -80), {"root.t": [0, 128], "upperarm_l": 48, "upperarm_r": -52})
+SOB_ORD = {x: [(0, "front")] for x in R_FORE}
+
+
+def sob_pose(k, up):
+    """k = 손을 번갈아 비비기(-1~1), up = 들썩임(0~1)"""
+    return P(SOB, {"forearm_l": 154 + 7 * k, "forearm_r": -154 + 7 * k, "head": 8 - 8 * up, "body": 2 - 3 * up,
+                   "head.t": [4, 26 - 8 * up], "body.s": [1.03 - 0.04 * up, 0.96 + 0.06 * up],
+                   "upperarm_l.t": [0, -20 - 6 * up], "upperarm_r.t": [0, -20 - 6 * up]})
+
+
+SOB0 = sob_pose(1, 0)
+SOB_SW = {"face": [(0, "crying")], "hand_l": [(0, "fist")], "hand_r": [(0, "fist")]}
+A["sob"] = anim("sob", 0.9, True, [(0, SOB0), (0.18, sob_pose(-1, 1)), (0.32, sob_pose(1, 0.6)), (0.46, sob_pose(-1, 1)),
+                                   (0.6, sob_pose(1, 0.6)), (0.9, SOB0)], swaps=SOB_SW, off=["blink"], orders=SOB_ORD)
+
+# ---------- sulk (삐짐: 두 손을 허리에 얹고 눈을 반쯤 내리깔고 고개를 홱 돌림. 가끔 슬쩍 쳐다봄) ----------
+# 얼굴은 내내 sulk(찌푸린 눈썹·삐죽 내민 입·볼), 눈꺼풀 0.6 [사용자 2026-12-19]. 슬쩍 볼 때만 눈을 조금 더 떠요.
+# 눈꺼풀 뼈가 없는 캐릭터는 눈을 뜬 채로 눈썹·입만 바뀌어요.
+def lids(v):
+    return {"eyelid_l.s": [1, v], "eyelid_r.s": [1, v]}
+
+
+SK = {"upperarm_l": 22, "forearm_l": -66, "upperarm_r": -22, "forearm_r": 66, "body": -3, **lids(0.6)}
+a = P(SK, {"head": -11, "head.t": [0, 0], "root.t": [0, 0]})
+A["sulk"] = anim("sulk", 3.0, True, [
+    (0, a), (1.5, P(a, {"head": -9})), (1.75, P(SK, {"head": 2, "body": -1, **lids(0.85)})), (2.3, P(SK, {"head": 3, "body": -1, **lids(0.85)})),
+    (2.42, P(SK, {"head": -15, "head.t": [0, -6], "root.t": [0, -8], "body": -5})), (2.6, a), (3.0, a),
+], swaps={"face": [(0, "sulk")], "hand_l": [(0, "fist")], "hand_r": [(0, "fist")]}, off=["blink"])
+
+# ---------- sing (가까운 손에 마이크를 들고 입 앞에, 먼 팔을 흔들며 좌우로 기우뚱. 오래(2~4분) 틀어 두는 반복 구간) ----------
+# sing_init(서 있다가 마이크를 듦) → sing(9.6초 반복: 0.6초 박자, 네 소절이 조금씩 달라요) → sing_end(내림). 표정은 웃음만 [사용자].
+MIC = {"upperarm_l": -26, "forearm_l": -150}
+SING_SW = {"face": [(0, "smile")], "hand_l": [(0, "mic")], "hand_r": [(0, "open")]}
+
+
+def sing():
+    SW = [(-4, -6, -6, 0), (0, 0, 0, -6), (4, 5, 6, 0), (0, 0, 0, -6)]         # 박자마다 (몸통, 머리, 옆으로, 위로)
+    ARM = [[(-44, -20), (-70, -12), (-96, -6), (-70, -12)],                    # 1·2소절: 먼 팔을 옆으로 벌려 흔듦
+           [(-44, -20), (-70, -12), (-96, -6), (-70, -12)],
+           [(-84, -46), (-100, -4), (-84, -46), (-100, -4)],                   # 3소절: 옆으로 뻗어 박자에 맞춰 접었다 폄 (높이 들면 머리카락에 가려요)
+           [(-10, -8), (-16, -30), (-10, -8), (-16, -30)]]                     # 4소절: 내리고 박자만 탐
+    fr = []
+    for i in range(17):
+        j = i % 16
+        bd, hd, x, y = SW[j % 4]
+        ur, fo = ARM[j // 4][j % 4]
+        fr.append((round(0.6 * i, 3), P(MIC, {"body": bd, "head": hd, "root.t": [x, y], "upperarm_r": ur, "forearm_r": fo})))
+    return fr
+
+
+SING_FR = sing()
+A["sing"] = anim("sing", 9.6, True, SING_FR, swaps=SING_SW, off=["blink"])
+A["sing_init"] = anim("sing_init", 0.5, False, [(0, STAND0), (0.5, SING_FR[0][1])],
+                      swaps={"face": [(0, "default"), (0.3, "smile")], "hand_l": [(0, "default"), (0.15, "mic")],
+                             "hand_r": [(0, "default"), (0.3, "open")]}, off=["blink"])
+A["sing_end"] = anim("sing_end", 0.5, False, [(0, SING_FR[0][1]), (0.5, STAND0)],
+                     swaps={"face": [(0, "smile"), (0.3, "default")], "hand_l": [(0, "mic"), (0.35, "default")],
+                            "hand_r": [(0, "open"), (0.2, "default")]}, off=["blink"])
+
+# ---------- cheer2 (응원: 두 주먹을 쭉쭉 뻗으며 좌우로 뜀. 반복. 먼 쪽 팔은 머리카락에 안 가리게 옆으로 뻗어요. 표정은 > < 만 [사용자]) ----------
+C_LO = {"upperarm_l": 92, "forearm_l": 64, "upperarm_r": -64, "forearm_r": -62, "root.t": [0, 0], "body.s": [1.03, 0.97]}
+C_HI = {"upperarm_l": 126, "forearm_l": 6, "upperarm_r": -104, "forearm_r": -8, "root.t": [0, -28], "body.s": [0.98, 1.03]}
+A["cheer2"] = anim("cheer2", 1.2, True, [
+    (0, P(C_LO, {"body": 0, "head": 0})), (0.15, P(C_HI, {"body": -5, "head": -5, "root.t": [-8, -28]})),
+    (0.3, P(C_LO, {"body": -2, "head": -2})), (0.45, P(C_HI, {"body": -5, "head": -5, "root.t": [-8, -28]})),
+    (0.6, P(C_LO, {"body": 0, "head": 0})), (0.75, P(C_HI, {"body": 5, "head": 5, "root.t": [8, -28]})),
+    (0.9, P(C_LO, {"body": 2, "head": 2})), (1.05, P(C_HI, {"body": 5, "head": 5, "root.t": [8, -28]})),
+    (1.2, P(C_LO, {"body": 0, "head": 0})),
+], swaps={"face": [(0, "pet")], "hand_l": [(0, "fist")], "hand_r": [(0, "fist")]}, off=["blink"])
+
 # ---------- 이어 주는 동작 (한 자세에서 다른 자세로, 반복 안 함) ----------
 # 서 있는 쪽 끝은 stand 의 첫 자세와 같아요. 뒤집는 팔다리는 서 있는 자리에서 뒤집어 자리가 튀지 않게 해요(발끝·소매 방향만 바뀜).
 def from_stand(name, dur, end, **kw):
@@ -509,6 +631,26 @@ from_stand("stand_to_floor", 0.7, FLOOR0)
 to_stand("floor_to_stand", 0.7, FLOOR0)
 from_stand("stand_to_sleep", 1.0, SLEEP, swaps={"face": [(0, "default"), (0.4, "calm"), (0.9, "sleeping")]}, off=["blink"])
 to_stand("sleep_to_stand", 1.0, SLEEP, swaps={"face": [(0, "sleeping"), (0.3, "calm"), (0.8, "default")]}, off=["blink"])
+# 엎어진 데서: 일어나기, 주저앉아 울기(와 그 반대)
+ARM_UP0 = {x: [(0, R_ARM_UP)] for x in R_ARM}
+to_stand("splat_to_stand", 1.0, FLAT, swaps={"face": [(0, "ouch"), (0.8, "default")], "hand_l": [(0, "relax"), (0.5, "default")],
+                                              "hand_r": [(0, "default")]}, off=["blink"],
+         orders={x: [(0, R_ARM_UP), (0.6, "default")] for x in R_ARM})
+SOB_IN = {"face": [(0, "default"), (0.25, "crying")], "hand_l": [(0, "default"), (0.3, "fist")], "hand_r": [(0, "default"), (0.3, "fist")]}
+SOB_OUT = {"face": [(0, "crying"), (0.45, "default")], "hand_l": [(0, "fist"), (0.3, "default")], "hand_r": [(0, "fist"), (0.3, "default")]}
+chain("splat_to_sob", 0.9, FLAT, SOB0, swaps={"face": [(0, "ouch"), (0.5, "crying")], "hand_l": [(0, "relax"), (0.5, "fist")], "hand_r": [(0, "default"), (0.5, "fist")]},
+      off=["blink"], orders={x: [(0, R_ARM_UP), (0.5, "front" if x in R_FORE else "default")] for x in R_ARM})
+chain("sob_to_splat", 0.7, SOB0, FLAT, swaps={"face": [(0, "crying"), (0.3, "ouch")], "hand_l": [(0, "fist"), (0.3, "relax")], "hand_r": [(0, "fist"), (0.3, "default")]},
+      off=["blink"], orders={x: [(0, "front" if x in R_FORE else "default"), (0.3, R_ARM_UP)] for x in R_ARM})
+# 서 있다가 / 의자에 앉아 있다가 주저앉아 울기(와 그 반대). 손이 얼굴 가까이 올라온 뒤에 아래팔을 맨 앞으로 올려요.
+ORD_IN = {x: [(0, "default"), (0.35, "front")] for x in R_FORE}
+ORD_OUT = {x: [(0, "front"), (0.25, "default")] for x in R_FORE}
+from_stand("stand_to_sob", 0.7, SOB0, swaps=SOB_IN, off=["blink"], orders=ORD_IN)
+to_stand("sob_to_stand", 0.7, SOB0, swaps=SOB_OUT, off=["blink"], orders=ORD_OUT)
+# sit 은 가까운 위팔(_l)을 뒤집어 쓰니까, 같은 자리에 오는 안 뒤집은 값으로 바꿔 적어요(소매 방향만 바뀜)
+SIT_U = P(SIT0, {"upperarm_l.s": [1, 1], "upperarm_l": SIT0["upperarm_l"] - 2 * LEAN_AL, "forearm_l": -SIT0["forearm_l"]})
+chain("sit_to_sob", 0.7, SIT_U, SOB0, swaps=SOB_IN, off=["blink"], orders=ORD_IN)
+A["sob_to_sit"] = anim("sob_to_sit", 0.7, False, [(0, SOB0), (0.699, SIT_U), (0.7, SIT0)], swaps=SOB_OUT, off=["blink"], orders=ORD_OUT)
 
 if __name__ == "__main__":
     out = sys.argv[1]

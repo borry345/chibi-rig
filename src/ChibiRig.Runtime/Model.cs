@@ -18,6 +18,8 @@ public sealed class Slot
     public required string Name { get; init; }
     /// <summary>처음 끼워진 그림 이름. null = 안 그림.</summary>
     public string? Attachment { get; set; }
+    /// <summary>마스크 칸 이름. 이 칸은 그 칸에 지금 끼워진 그림이 있는 곳에서만 그려요. null = 안 자름. (DESIGN.md 21장)</summary>
+    public string? Clip { get; set; }
 }
 
 public readonly record struct RectF(float X, float Y, float W, float H);
@@ -72,7 +74,11 @@ public sealed class CommonSetting
 public sealed class ChibiCharacter
 {
     public const string FormatName = "chibi-rig";
-    public const int FormatVersion = 1;
+    /// <summary>읽을 수 있는 가장 새 판. 저장은 <see cref="SaveVersion"/> 으로 해요.</summary>
+    public const int FormatVersion = 2;
+
+    /// <summary>저장할 판: 클리핑(clip)을 쓰면 2(옛 재생기는 안 자르고 그리게 되므로 거절하게), 아니면 1.</summary>
+    public int SaveVersion => Slots.Any(s => s.Clip != null) ? 2 : 1;
 
     public string Name { get; set; } = "";
     public int CanvasWidth { get; set; }

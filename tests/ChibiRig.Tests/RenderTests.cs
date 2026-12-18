@@ -109,4 +109,50 @@ public class RenderTests
         Assert.Equal(SKColors.Lime, bmp.GetPixel(33, 48));    // 아래는 20 옮겨 감
         Assert.Equal(0, bmp.GetPixel(13, 48).Alpha);
     }
+
+    [Fact]
+    public void 클리핑은_마스크_칸의_그림이_있는_곳에서만_그려요()
+    {
+        var c = TestArt.TinyCharacter();
+        c.Slots[c.SlotIndex("arm")].Clip = "body";   // 팔을 몸통으로 잘라요
+        var pose = ChibiPose.Setup(c);
+        pose.Bones[c.BoneIndex("arm")].Tx = -10;     // 팔 x 30..46, 몸통 x 20..40
+        using var bmp = Render(c, pose);
+        Assert.Equal(SKColors.Blue, bmp.GetPixel(35, 26));   // 몸통 안: 그려요
+        Assert.Equal(0, bmp.GetPixel(43, 26).Alpha);         // 몸통 밖: 잘려요
+        Assert.Equal(0, bmp.GetPixel(40, 26).Alpha);         // 몸통 바로 옆 한 줄도 남지 않아요
+        for (int x = 40; x < 48; x++)
+            for (int y = 22; y < 32; y++)
+                Assert.Equal(0, bmp.GetPixel(x, y).Alpha);
+        Assert.Equal(SKColors.Red, bmp.GetPixel(25, 40));    // 마스크 칸은 평소대로
+
+        c.Slots[c.SlotIndex("arm")].Clip = null;
+        using var plain = Render(c, pose);
+        Assert.Equal(SKColors.Blue, plain.GetPixel(43, 26)); // 안 자르면 그려져요
+    }
+
+    [Fact]
+    public void 마스크가_움직이면_잘리는_곳도_같이_움직여요()
+    {
+        var c = TestArt.TinyCharacter();
+        c.Slots[c.SlotIndex("arm")].Clip = "body";
+        var pose = ChibiPose.Setup(c);
+        pose.Bones[c.BoneIndex("body")].Tx = 10;     // 몸통 x 30..50, 팔도 따라가 x 50..66 → 겹치는 곳이 없어요
+        pose.Bones[c.BoneIndex("arm")].Tx = -10;     // 팔 x 40..56 → 40..50 만 남아요
+        using var bmp = Render(c, pose);
+        Assert.Equal(SKColors.Blue, bmp.GetPixel(45, 26));
+        Assert.Equal(0, bmp.GetPixel(53, 26).Alpha);
+    }
+
+    [Fact]
+    public void 마스크_칸이_비면_잘리는_칸은_안_그려요()
+    {
+        var c = TestArt.TinyCharacter();
+        c.Slots[c.SlotIndex("arm")].Clip = "body";
+        var pose = ChibiPose.Setup(c);
+        pose.Bones[c.BoneIndex("arm")].Tx = -10;
+        pose.SlotAttachments[c.SlotIndex("body")] = null;
+        using var bmp = Render(c, pose);
+        Assert.Equal(0, bmp.GetPixel(35, 26).Alpha);
+    }
 }

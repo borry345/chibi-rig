@@ -22,9 +22,9 @@ public class ReleaseTests
     }
 
     [Fact]
-    public void 공용_동작_43종이_들어_있고_examples_폴더의_파일과_같아요()
+    public void 공용_동작_58종이_들어_있고_examples_폴더의_파일과_같아요()
     {
-        Assert.Equal(43, StockMotions.Names.Count);
+        Assert.Equal(58, StockMotions.Names.Count);
         Assert.Contains("wave", StockMotions.Names);
         Assert.Contains("clap", StockMotions.Names);
         Assert.Contains("sit_to_stand", StockMotions.Names);
@@ -45,8 +45,8 @@ public class ReleaseTests
 
         int added = doc.AddStockMotions();
 
-        Assert.Equal(42, added);
-        Assert.Equal(44, doc.Character.Animations.Count);
+        Assert.Equal(57, added);
+        Assert.Equal(59, doc.Character.Animations.Count);
         Assert.Equal(9, doc.Character.Animations["wave"].Duration);   // 손으로 만든 것은 그대로
         Assert.True(doc.Character.Animations.ContainsKey("mine"));
         Assert.True(doc.Dirty);
@@ -63,9 +63,9 @@ public class ReleaseTests
         var doc = Doc();
         doc.NewAnimation("wave", duration: 9);
 
-        Assert.Equal(43, doc.AddStockMotions(overwrite: true));
+        Assert.Equal(58, doc.AddStockMotions(overwrite: true));
 
-        Assert.Equal(43, doc.Character.Animations.Count);
+        Assert.Equal(58, doc.Character.Animations.Count);
         Assert.Equal(StockMotions.Load("wave").Duration, doc.Character.Animations["wave"].Duration);
     }
 
@@ -79,9 +79,9 @@ public class ReleaseTests
             doc.AddStockMotions();
             doc.Save();
 
-            Assert.Equal(43, Directory.GetFiles(Path.Combine(dir, "animations"), "*.json").Length);
+            Assert.Equal(58, Directory.GetFiles(Path.Combine(dir, "animations"), "*.json").Length);
             var again = EditorDocument.Open(dir);
-            Assert.Equal(43, again.Character.Animations.Count);
+            Assert.Equal(58, again.Character.Animations.Count);
             Assert.Equal(StockMotions.Load("clap").ToJson(), again.Character.Animations["clap"].ToJson());
         }
         finally

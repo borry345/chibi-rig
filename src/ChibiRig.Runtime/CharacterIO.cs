@@ -93,7 +93,17 @@ public static class CharacterIO
         foreach (var n in root["slots"]!.AsArray())
         {
             var o = n!.AsObject();
-            c.Slots.Add(new Slot { Name = (string)o["name"]!, Attachment = (string?)o["attachment"] });
+            c.Slots.Add(new Slot { Name = (string)o["name"]!, Attachment = (string?)o["attachment"], Clip = (string?)o["clip"] });
+        }
+        // 클리핑: 없는 칸·자기 자신·또 잘리는 칸을 마스크로 쓰면 그 clip 은 버려요.
+        foreach (var s in c.Slots)
+        {
+            if (s.Clip == null) continue;
+            int mi = c.SlotIndex(s.Clip);
+            string? why = mi < 0 ? "그런 칸이 없어요" : s.Clip == s.Name ? "자기 자신이에요" : c.Slots[mi].Clip != null ? "그 칸도 잘리는 칸이에요" : null;
+            if (why == null) continue;
+            c.Warnings.Add($"칸 '{s.Name}': clip '{s.Clip}' 을 건너뛰어요({why}).");
+            s.Clip = null;
         }
 
         if (root["attachments"] is JsonObject atts)
@@ -199,7 +209,7 @@ public static class CharacterIO
         var root = new JsonObject
         {
             ["format"] = ChibiCharacter.FormatName,
-            ["version"] = ChibiCharacter.FormatVersion,
+            ["version"] = c.SaveVersion,
             ["name"] = c.Name,
             ["canvas"] = new JsonArray(c.CanvasWidth, c.CanvasHeight),
         };
@@ -220,7 +230,11 @@ public static class CharacterIO
 
         var slots = new JsonArray();
         foreach (var s in c.Slots)
-            slots.Add(new JsonObject { ["name"] = s.Name, ["attachment"] = s.Attachment });
+        {
+            var o = new JsonObject { ["name"] = s.Name, ["attachment"] = s.Attachment };
+            if (s.Clip != null) o["clip"] = s.Clip;
+            slots.Add(o);
+        }
         root["slots"] = slots;
 
         var atts = new JsonObject();
