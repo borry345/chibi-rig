@@ -14,7 +14,7 @@
     {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -44, "curve": "smooth"}, {"t": 0.5, "v": 1.5}]},
     {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -20, "curve": "smooth"}, {"t": 0.5, "v": 0}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "smile"}, {"t": 0.3, "v": "default"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "mic"}, {"t": 0.35, "v": "default"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "open"}, {"t": 0.2, "v": "default"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "mic_back"}, {"t": 0.35, "v": "default"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_side"}, {"t": 0.2, "v": "default"}]}
   ]
 }

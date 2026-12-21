@@ -1,7 +1,7 @@
 {
   "format": "chibi-rig-animation",
   "version": 1,
-  "name": "floor_work",
+  "name": "work_floor",
   "duration": 0.5,
   "loop": true,
   "tracks": [
@@ -23,6 +23,10 @@
     {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -10}]},
     {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 5}]},
     {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 4, "curve": "smooth"}, {"t": 0.25, "v": 3, "curve": "smooth"}, {"t": 0.5, "v": 4}]},
-    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -44, "curve": "smooth"}, {"t": 0.25, "v": -34, "curve": "smooth"}, {"t": 0.5, "v": -44}]}
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -44, "curve": "smooth"}, {"t": 0.25, "v": -34, "curve": "smooth"}, {"t": 0.5, "v": -44}]},
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "iris_l", "prop": "translate", "keys": [{"t": 0, "v": [5, 6]}]},
+    {"type": "bone", "bone": "iris_r", "prop": "translate", "keys": [{"t": 0, "v": [5, 6]}]}
   ]
 }

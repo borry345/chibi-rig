@@ -38,6 +38,9 @@ public sealed class Attachment
     /// <summary>캔버스에서의 자리.</summary>
     public RectF Rect { get; set; }
 
+    /// <summary>그림을 rect 안에서 좌우로 뒤집어 그려요(한 그림 파일을 왼손·오른손이 같이 쓸 때).</summary>
+    public bool Flip { get; set; }
+
     /// <summary>region: 통째로 붙는 뼈.</summary>
     public string? Bone { get; set; }
 
@@ -75,10 +78,10 @@ public sealed class ChibiCharacter
 {
     public const string FormatName = "chibi-rig";
     /// <summary>읽을 수 있는 가장 새 판. 저장은 <see cref="SaveVersion"/> 으로 해요.</summary>
-    public const int FormatVersion = 2;
+    public const int FormatVersion = 3;
 
-    /// <summary>저장할 판: 클리핑(clip)을 쓰면 2(옛 재생기는 안 자르고 그리게 되므로 거절하게), 아니면 1.</summary>
-    public int SaveVersion => Slots.Any(s => s.Clip != null) ? 2 : 1;
+    /// <summary>저장할 판: 뒤집어 그리는 그림(flip)을 쓰면 3, 클리핑(clip)을 쓰면 2(옛 재생기는 다르게 그리게 되므로 거절하게), 아니면 1.</summary>
+    public int SaveVersion => Attachments.Values.Any(a => a.Flip) ? 3 : Slots.Any(s => s.Clip != null) ? 2 : 1;
 
     public string Name { get; set; } = "";
     public int CanvasWidth { get; set; }

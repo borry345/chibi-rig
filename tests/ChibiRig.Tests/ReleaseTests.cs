@@ -22,11 +22,11 @@ public class ReleaseTests
     }
 
     [Fact]
-    public void 공용_동작_58종이_들어_있고_examples_폴더의_파일과_같아요()
+    public void 공용_동작_67종이_들어_있고_examples_폴더의_파일과_같아요()
     {
-        Assert.Equal(58, StockMotions.Names.Count);
+        Assert.Equal(67, StockMotions.Names.Count);
         Assert.Contains("wave", StockMotions.Names);
-        Assert.Contains("clap", StockMotions.Names);
+        Assert.Contains("clap_stand", StockMotions.Names);
         Assert.Contains("sit_to_stand", StockMotions.Names);
         foreach (string name in StockMotions.Names)
         {
@@ -45,8 +45,8 @@ public class ReleaseTests
 
         int added = doc.AddStockMotions();
 
-        Assert.Equal(57, added);
-        Assert.Equal(59, doc.Character.Animations.Count);
+        Assert.Equal(66, added);
+        Assert.Equal(68, doc.Character.Animations.Count);
         Assert.Equal(9, doc.Character.Animations["wave"].Duration);   // 손으로 만든 것은 그대로
         Assert.True(doc.Character.Animations.ContainsKey("mine"));
         Assert.True(doc.Dirty);
@@ -63,9 +63,9 @@ public class ReleaseTests
         var doc = Doc();
         doc.NewAnimation("wave", duration: 9);
 
-        Assert.Equal(58, doc.AddStockMotions(overwrite: true));
+        Assert.Equal(67, doc.AddStockMotions(overwrite: true));
 
-        Assert.Equal(58, doc.Character.Animations.Count);
+        Assert.Equal(67, doc.Character.Animations.Count);
         Assert.Equal(StockMotions.Load("wave").Duration, doc.Character.Animations["wave"].Duration);
     }
 
@@ -79,10 +79,10 @@ public class ReleaseTests
             doc.AddStockMotions();
             doc.Save();
 
-            Assert.Equal(58, Directory.GetFiles(Path.Combine(dir, "animations"), "*.json").Length);
+            Assert.Equal(67, Directory.GetFiles(Path.Combine(dir, "animations"), "*.json").Length);
             var again = EditorDocument.Open(dir);
-            Assert.Equal(58, again.Character.Animations.Count);
-            Assert.Equal(StockMotions.Load("clap").ToJson(), again.Character.Animations["clap"].ToJson());
+            Assert.Equal(67, again.Character.Animations.Count);
+            Assert.Equal(StockMotions.Load("clap_stand").ToJson(), again.Character.Animations["clap_stand"].ToJson());
         }
         finally
         {

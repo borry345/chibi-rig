@@ -1,0 +1,18 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "eat_end",
+  "duration": 0.45,
+  "loop": false,
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": -22, "curve": "smooth"}, {"t": 0.45, "v": 0}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": -152, "curve": "smooth"}, {"t": 0.45, "v": 0}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 4, "curve": "smooth"}, {"t": 0.45, "v": 0}]},
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85], "curve": "smooth"}, {"t": 0.45, "v": [1, 1]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85], "curve": "smooth"}, {"t": 0.45, "v": [1, 1]}]},
+    {"type": "bone", "bone": "iris_l", "prop": "translate", "keys": [{"t": 0, "v": [2, 7], "curve": "smooth"}, {"t": 0.45, "v": [0, 0]}]},
+    {"type": "bone", "bone": "iris_r", "prop": "translate", "keys": [{"t": 0, "v": [2, 7], "curve": "smooth"}, {"t": 0.45, "v": [0, 0]}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "ah"}, {"t": 0.05, "v": "default"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_back"}, {"t": 0.2, "v": "default"}]}
+  ]
+}

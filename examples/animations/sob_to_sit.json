@@ -28,8 +28,8 @@
     {"type": "bone", "bone": "cloth_skirt_r_2", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.699, "v": -8, "curve": "smooth"}, {"t": 0.7, "v": -8}]},
     {"type": "bone", "bone": "upperarm_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 1], "curve": "step"}, {"t": 0.699, "v": [1, 1], "curve": "step"}, {"t": 0.7, "v": [-1, 1]}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "crying"}, {"t": 0.45, "v": "default"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}, {"t": 0.3, "v": "default"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}, {"t": 0.3, "v": "default"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_back"}, {"t": 0.3, "v": "default"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_back"}, {"t": 0.3, "v": "default"}]},
     {"type": "order", "slot": "hand_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]},
     {"type": "order", "slot": "forearm_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]},
     {"type": "order", "slot": "cloth_lower_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]}

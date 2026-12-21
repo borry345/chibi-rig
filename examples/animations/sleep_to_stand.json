@@ -17,6 +17,8 @@
     {"type": "bone", "bone": "thigh_l", "prop": "rotate", "keys": [{"t": 0, "v": 6, "curve": "smooth"}, {"t": 0.999, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": 0}]},
     {"type": "bone", "bone": "thigh_r", "prop": "rotate", "keys": [{"t": 0, "v": 8, "curve": "smooth"}, {"t": 0.999, "v": 0, "curve": "smooth"}, {"t": 1.0, "v": 0}]},
     {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.999, "v": -1.2, "curve": "smooth"}, {"t": 1.0, "v": -1.2}]},
-    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "sleeping"}, {"t": 0.3, "v": "calm"}, {"t": 0.8, "v": "default"}]}
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.12], "curve": "smooth"}, {"t": 0.5, "v": [1, 0.12], "curve": "smooth"}, {"t": 0.75, "v": [1, 0.55], "curve": "smooth"}, {"t": 1.0, "v": [1, 1]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.12], "curve": "smooth"}, {"t": 0.5, "v": [1, 0.12], "curve": "smooth"}, {"t": 0.75, "v": [1, 0.55], "curve": "smooth"}, {"t": 1.0, "v": [1, 1]}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "sleeping"}, {"t": 0.3, "v": "calm"}, {"t": 0.5, "v": "default"}]}
   ]
 }

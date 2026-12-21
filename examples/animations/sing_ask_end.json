@@ -1,0 +1,27 @@
+{
+  "format": "chibi-rig-animation",
+  "version": 1,
+  "name": "sing_ask_end",
+  "duration": 0.5,
+  "loop": false,
+  "commonOff": ["blink"],
+  "tracks": [
+    {"type": "bone", "bone": "upperarm_l", "prop": "rotate", "keys": [{"t": 0, "v": 0.8, "curve": "smooth"}, {"t": 0.5, "v": 2.5}]},
+    {"type": "bone", "bone": "forearm_l", "prop": "rotate", "keys": [{"t": 0, "v": 109.6, "curve": "smooth"}, {"t": 0.5, "v": 1.5}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -24, "curve": "smooth"}, {"t": 0.5, "v": 1.5}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 223, "curve": "smooth"}, {"t": 0.5, "v": 0}]},
+    {"type": "bone", "bone": "hand_r", "prop": "translate", "keys": [{"t": 0, "v": [14, 18], "curve": "smooth"}, {"t": 0.5, "v": [0, 0]}]},
+    {"type": "bone", "bone": "upperarm_r", "prop": "translate", "keys": [{"t": 0, "v": [0, 13.8], "curve": "smooth"}, {"t": 0.5, "v": [0, 0]}]},
+    {"type": "bone", "bone": "forearm_r", "prop": "translate", "keys": [{"t": 0, "v": [0, 30.5], "curve": "smooth"}, {"t": 0.5, "v": [0, 0]}]},
+    {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": -8, "curve": "smooth"}, {"t": 0.5, "v": 1.0}]},
+    {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -2, "curve": "smooth"}, {"t": 0.5, "v": -1.2}]},
+    {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.5, "v": [-2, 0]}]},
+    {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "question"}, {"t": 0.2, "v": "default"}]},
+    {"type": "swap", "swap": "face.mouth", "keys": [{"t": 0, "v": "smile"}, {"t": 0.2, "v": "default"}]},
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "mic_palm"}, {"t": 0.35, "v": "default"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "point_back"}, {"t": 0.3, "v": "default"}]},
+    {"type": "order", "slot": "hand_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]},
+    {"type": "order", "slot": "forearm_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]},
+    {"type": "order", "slot": "cloth_lower_r", "keys": [{"t": 0, "v": "front"}, {"t": 0.25, "v": "default"}]}
+  ]
+}

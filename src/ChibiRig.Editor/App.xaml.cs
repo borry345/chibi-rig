@@ -95,7 +95,7 @@ public partial class App : Application
     /// <summary>
     /// 검증용: 창을 띄우지 않고 정한 크기·배율로 그려 PNG 로 저장해요. (DESIGN.md 12.13)
     /// --screenshot 폴더 --open 캐릭터 [--mode setup|animate] [--tool rotate|translate|scale|create|weights] [--size 1280x720] [--scale 1.5]
-    /// [--bone 이름] [--slot 이름] [--anim 이름] [--t 초] [--show mesh,weights,flip] [--select-keys] [--name 파일이름]
+    /// [--bone 이름] [--slot 이름] [--anim 이름] [--t 초] [--show mesh,weights,flip] [--select-keys] [--type-time 초] [--blink lid] [--name 파일이름]
     /// </summary>
     private static void Screenshot(string[] args)
     {
@@ -119,6 +119,7 @@ public partial class App : Application
             else if (args[i] == "--dock-bottom") view.MovePanel(args[i + 1], false);
             else if (args[i] == "--panel") view.ShowPanel(args[i + 1]);
         }
+        if (Arg(args, "--blink") == "lid") view.SetBlinkStyle(BlinkStyle.LidOnly);   // 검증용: 깜빡임 방식을 일자 눈으로
         if (args.Contains("--add-parts")) view.AddCommonParts();   // 검증용: 공용 표정·손 넣기 단추를 누른 것처럼
         if (args.Contains("--add-stock")) view.AddStockMotions();   // 검증용: 공용 동작 넣기 단추를 누른 것처럼
         string show = Arg(args, "--show") ?? "";
@@ -146,6 +147,7 @@ public partial class App : Application
             if (Arg(args, "--flip") is { } flipBone) s.ToggleFlip(flipBone);
             if (args.Contains("--select-keys") && s.Animation is { } a && s.Bone != null)
                 s.SelectKeys(s.Rows().Where(r => r.Bone == s.Bone).SelectMany(r => EditorSession.KeyTimes(r.Find(a)).Select(k => new KeyRef(r, k))));
+            if (Arg(args, "--type-time") is { } typed) s.TypeTime(double.Parse(typed, CultureInfo.InvariantCulture));   // 검증용: 시각 칸에 숫자를 적은 것처럼
         }
 
         // 창 내용에 배율을 곱해 "확대 150%" 화면을 흉내 내요.

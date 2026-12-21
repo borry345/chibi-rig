@@ -1,7 +1,7 @@
 {
   "format": "chibi-rig-animation",
   "version": 1,
-  "name": "angry_l",
+  "name": "angry_big",
   "duration": 0.6,
   "loop": true,
   "commonOff": ["blink"],
@@ -15,7 +15,7 @@
     {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.15, "v": [0, -30], "curve": "smooth"}, {"t": 0.3, "v": [0, 0], "curve": "smooth"}, {"t": 0.45, "v": [0, -30], "curve": "smooth"}, {"t": 0.6, "v": [0, 0]}]},
     {"type": "bone", "bone": "body", "prop": "scale", "keys": [{"t": 0, "v": [1.05, 0.94], "curve": "smooth"}, {"t": 0.15, "v": [0.98, 1.04], "curve": "smooth"}, {"t": 0.3, "v": [1.05, 0.94], "curve": "smooth"}, {"t": 0.45, "v": [0.98, 1.04], "curve": "smooth"}, {"t": 0.6, "v": [1.05, 0.94]}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "angry"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_palm"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_palm"}]}
   ]
 }

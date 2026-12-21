@@ -52,6 +52,7 @@ public partial class EditorView : UserControl
         PreviewKeyDown += OnPreviewKeyDown;
         Timeline.ExtentChanged += SyncTimeScroll;
         SidePanel.SideToggleRequested += OnSideToggle;
+        SidePanel.Applied += BuildOrderTab;   // 그리는 순서 탭은 보일 때만 채워요
         Loaded += (_, _) =>
         {
             _clock.Restart();
@@ -64,6 +65,16 @@ public partial class EditorView : UserControl
 
     // ───────────────────────── 열기·저장 ─────────────────────────
 
+    private BlinkStyle _blinkStyle = BlinkStyle.LidAndImage;
+
+    /// <summary>미리보기의 깜빡임 방식을 바꿔요(스크린샷 모드도 써요).</summary>
+    public void SetBlinkStyle(BlinkStyle style)
+    {
+        _blinkStyle = style;
+        if (Session != null) Session.BlinkStyle = style;
+        Canvas.InvalidateVisual();
+    }
+
     public void Open(string folder)
     {
         if (Session != null) Session.Changed -= OnSessionChanged;
@@ -72,6 +83,7 @@ public partial class EditorView : UserControl
         {
             AutoKey = AutoKeyBox.IsChecked == true,
             ShowCommon = CommonBox.IsChecked == true,
+            BlinkStyle = _blinkStyle,
             ShowBones = ShowBonesBox.IsChecked == true,
         };
         Session.Changed += OnSessionChanged;
@@ -441,8 +453,53 @@ public partial class EditorView : UserControl
     private void UpdateTimeText()
     {
         var s = Session;
-        TimeText.Text = $"{(s?.Time ?? 0).ToString("0.00", Inv)} 초";
+        if (!_timeEditing)
+            TimeBox.Text = s is { Playing: false, SelectedKeyTime: { } key } ? $"키 {TimeNumber(key)} 초" : $"{TimeNumber(s?.Time ?? 0)} 초";
         PlayButton.Content = s?.Playing == true ? "■ 멈춤" : "▶ 재생";
+    }
+
+    // ---- 시각 칸에 숫자로 적기 (DESIGN.md 12.10) ----
+    private bool _timeEditing;
+
+    private static string TimeNumber(double t) => t.ToString("0.00#", Inv);
+
+    private void OnTimeBoxMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (TimeBox.IsKeyboardFocusWithin) return;
+        TimeBox.Focus();   // 처음 누를 때는 숫자를 모두 골라 바로 적을 수 있게
+        e.Handled = true;
+    }
+
+    private void OnTimeBoxFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (Session is not { Animation: not null } s) return;
+        if (s.Playing) s.Scrub(s.Time);
+        _timeEditing = true;
+        TimeBox.Text = TimeNumber(s.SelectedKeyTime ?? s.Time);
+        TimeBox.SelectAll();
+    }
+
+    private void OnTimeBoxLostFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (_timeEditing) CommitTime();
+    }
+
+    private void OnTimeBoxKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter && e.Key != Key.Escape) return;
+        if (e.Key == Key.Enter) CommitTime();
+        _timeEditing = false;
+        UpdateTimeText();
+        Canvas.Focus();
+        e.Handled = true;
+    }
+
+    private void CommitTime()
+    {
+        _timeEditing = false;
+        if (Session is { } s && double.TryParse(TimeBox.Text.Replace("초", "").Replace("키", "").Trim(), NumberStyles.Float, Inv, out double t))
+            Try(() => s.TypeTime(t));
+        UpdateTimeText();
     }
 
     private void RefreshAnimationBar()
@@ -919,12 +976,173 @@ public partial class EditorView : UserControl
         _panel = CommonPanel;
         if (s.Mode == EditorMode.Setup) BuildCommonProps(s);
         else BuildCommonOffProps(s);
+        BuildBlinkStyle(s);
         if (CommonPanel.Children.Count == 0)
         {
             Header("공통 동작");
             Hint(s.Mode == EditorMode.Setup ? "공통 동작이 없어요." : "동작을 고르면 그 동작 동안 끌 공통 동작을 정할 수 있어요.");
         }
         _panel = PropPanel;
+        BuildOrderTab();
+    }
+
+    // ───────────────────────── "그리는 순서" 탭 ─────────────────────────
+
+    private readonly List<(string Slot, FrameworkElement Row)> _orderRows = [];
+    private string? _orderDrag;
+    private int _orderDrop = -1;
+
+    /// <summary>칸을 지금 그려지는 순서대로 한 줄씩(위 = 앞). ≡ 를 끌어 옮겨요. 줄이 많아서 이 탭이 보일 때만 채워요.</summary>
+    private void BuildOrderTab()
+    {
+        if (OrderPanel == null) return;
+        OrderPanel.Children.Clear();
+        _orderRows.Clear();
+        _orderDrag = null;
+        OrderMark.Visibility = Visibility.Collapsed;
+        if (!SidePanel.IsActive("order")) return;
+        var saved = _panel;
+        _panel = OrderPanel;
+        try
+        {
+            Header("그리는 순서");
+            var s = Session;
+            if (s == null)
+            {
+                Hint("캐릭터 폴더를 열면 여기에 나와요.");
+                return;
+            }
+            bool animate = s.Mode == EditorMode.Animate;
+            if (animate && s.Animation == null)
+            {
+                Hint("동작을 고르면 그 동작 중의 그리는 순서를 바꿀 수 있어요.");
+                return;
+            }
+            Hint(animate
+                ? "≡ 를 끌어 위아래로 옮겨요 (위 = 앞). 지금 시각부터 그 순서로 그려요(키가 바로 들어가요)."
+                : "≡ 를 끌어 위아래로 옮겨요 (위 = 앞). 늘 이 순서로 그려요. 동작 중에만 바꾸려면 애니메이트 모드에서 옮겨요.");
+            var list = s.OrderList();
+            if (animate)
+            {
+                var reset = Btn("모두 원래 자리로", s.ResetOrders);
+                reset.IsEnabled = list.Any(n => s.OrderValue(n) != OrderTrack.Default);
+                reset.Margin = new Thickness(0, 0, 0, 6);
+                reset.ToolTip = "지금 시각에 옮겨져 있는 그림을 모두 원래 자리로 돌려요";
+                Buttons(reset);
+            }
+            var pose = s.CurrentPose();
+            var c = s.Character;
+            foreach (string name in list)
+            {
+                string value = animate ? s.OrderValue(name) : OrderTrack.Default;
+                bool moved = value != OrderTrack.Default;
+                bool empty = pose.SlotAttachments[c.SlotIndex(name)] == null;
+                var dock = new DockPanel { LastChildFill = true };
+                var grip = new TextBlock
+                {
+                    Text = "≡", Width = 24, FontSize = 16, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = Res("TextDim"), Background = Brushes.Transparent, Cursor = Cursors.SizeNS, ToolTip = "끌어서 위아래로 옮겨요",
+                };
+                string slot = name;
+                grip.MouseLeftButtonDown += (_, e) => OnOrderGripDown(grip, slot, e);
+                grip.MouseMove += OnOrderGripMove;
+                grip.MouseLeftButtonUp += OnOrderGripUp;
+                grip.LostMouseCapture += (_, _) => EndOrderDrag();
+                dock.Children.Add(grip);
+                if (moved)
+                {
+                    var back = new Button { Content = "↺", Padding = new Thickness(6, 0, 6, 1), MinWidth = 26, Margin = new Thickness(4, 0, 0, 0), ToolTip = "지금 시각부터 원래 자리로" };
+                    back.Click += (_, _) => Try(() => s.SetOrder(slot, OrderTrack.Default));
+                    DockPanel.SetDock(back, Dock.Right);
+                    dock.Children.Add(back);
+                    var badge = new Border
+                    {
+                        Background = Res("Accent"), CornerRadius = new CornerRadius(3), Padding = new Thickness(5, 0, 5, 1), Margin = new Thickness(6, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock { Text = "옮김", FontSize = 11.5, Foreground = Brushes.White },
+                        ToolTip = value switch
+                        {
+                            OrderTrack.Front => "맨 앞으로 옮겼어요",
+                            OrderTrack.Back => "맨 뒤로 옮겼어요",
+                            _ => $"{value[OrderTrack.AbovePrefix.Length..]} 바로 앞으로 옮겼어요",
+                        },
+                    };
+                    DockPanel.SetDock(badge, Dock.Right);
+                    dock.Children.Add(badge);
+                }
+                var label = new TextBlock
+                {
+                    Text = name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Cursor = Cursors.Hand,
+                    Foreground = empty ? Res("TextDim") : Res("Text"), Background = Brushes.Transparent, Padding = new Thickness(2, 3, 2, 3),
+                    ToolTip = empty ? $"{name} (지금 비어 있는 칸). 누르면 골라요" : $"{name}. 누르면 이 그림을 골라요",
+                };
+                label.MouseLeftButtonDown += (_, _) => Try(() => s.SelectSlot(slot));
+                dock.Children.Add(label);
+                var row = new Border
+                {
+                    Child = dock, BorderBrush = Res("Line"), BorderThickness = new Thickness(0, 0, 0, 1),
+                    Background = s.Slot == name ? Res("Panel2") : Brushes.Transparent,
+                };
+                OrderPanel.Children.Add(row);
+                _orderRows.Add((name, row));
+            }
+        }
+        finally
+        {
+            _panel = saved;
+        }
+    }
+
+    private void OnOrderGripDown(UIElement grip, string slot, MouseButtonEventArgs e)
+    {
+        _orderDrag = slot;
+        _orderDrop = -1;
+        grip.CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void OnOrderGripMove(object sender, MouseEventArgs e)
+    {
+        if (_orderDrag == null || e.LeftButton != MouseButtonState.Pressed || _orderRows.Count == 0) return;
+        // 목록 끝에 가까우면 저절로 스크롤
+        double sy = e.GetPosition(OrderScroll).Y;
+        if (sy < 28) OrderScroll.ScrollToVerticalOffset(OrderScroll.VerticalOffset - 16);
+        else if (sy > OrderScroll.ActualHeight - 28) OrderScroll.ScrollToVerticalOffset(OrderScroll.VerticalOffset + 16);
+        double y = e.GetPosition(OrderPanel).Y;
+        int at = 0;
+        double markY = 0;
+        for (int i = 0; i < _orderRows.Count; i++)
+        {
+            var row = _orderRows[i].Row;
+            double top = row.TranslatePoint(new Point(0, 0), OrderPanel).Y;
+            if (y > top + row.ActualHeight / 2)
+            {
+                at = i + 1;
+                markY = top + row.ActualHeight;
+            }
+            else if (i == 0) markY = top;
+        }
+        int from = _orderRows.FindIndex(r => r.Slot == _orderDrag);
+        _orderDrop = at > from ? at - 1 : at;   // 끄는 줄을 뺀 목록에서 센 자리
+        bool same = _orderDrop == from;
+        OrderMark.Margin = new Thickness(10, Math.Max(0, markY - 1), 10, 0);
+        OrderMark.Visibility = same ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnOrderGripUp(object sender, MouseButtonEventArgs e)
+    {
+        string? slot = _orderDrag;
+        int drop = _orderDrop;
+        ((UIElement)sender).ReleaseMouseCapture();
+        EndOrderDrag();
+        if (slot != null && drop >= 0 && Session is { } s) Try(() => s.MoveOrder(slot, drop));
+    }
+
+    private void EndOrderDrag()
+    {
+        _orderDrag = null;
+        _orderDrop = -1;
+        OrderMark.Visibility = Visibility.Collapsed;
     }
 
     // ───────────────────────── 옆 패널 배치 ─────────────────────────
@@ -1159,6 +1377,27 @@ public partial class EditorView : UserControl
             _panel.Children.Add(line);
         }
         Hint("오른쪽 숫자는 세기(1 = 그대로)예요. 뼈나 그림을 고르면 그 속성이 여기에 보여요.");
+    }
+
+    private static readonly (BlinkStyle Style, string Label)[] BlinkStyles =
+    [
+        (BlinkStyle.LidAndImage, "감은 눈 그림"),
+        (BlinkStyle.LidOnly, "일자 눈"),
+    ];
+
+    /// <summary>눈꺼풀 뼈가 있는 캐릭터에서만: 미리보기의 깜빡임 방식 고르기.</summary>
+    private void BuildBlinkStyle(EditorSession s)
+    {
+        if (!s.Character.Bones.Any(b => b.Name.StartsWith("eyelid_", StringComparison.Ordinal))) return;
+        var combo = new ComboBox();
+        foreach (var (_, label) in BlinkStyles) combo.Items.Add(label);
+        combo.SelectedIndex = Array.FindIndex(BlinkStyles, x => x.Style == _blinkStyle);
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!_refreshing && combo.SelectedIndex >= 0) SetBlinkStyle(BlinkStyles[combo.SelectedIndex].Style);
+        };
+        Row("깜빡임 방식", combo);
+        Hint("미리보기용이에요. 캐릭터에 저장되지 않고, 앱에서는 BlinkStyle 로 골라요.");
     }
 
     // ── 설정: 그림(칸) ──

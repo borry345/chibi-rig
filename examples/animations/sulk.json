@@ -11,13 +11,13 @@
     {"type": "bone", "bone": "upperarm_r", "prop": "rotate", "keys": [{"t": 0, "v": -22}]},
     {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 66}]},
     {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": -3, "curve": "smooth"}, {"t": 1.5, "v": -3, "curve": "smooth"}, {"t": 1.75, "v": -1, "curve": "smooth"}, {"t": 2.3, "v": -1, "curve": "smooth"}, {"t": 2.42, "v": -5, "curve": "smooth"}, {"t": 2.6, "v": -3, "curve": "smooth"}, {"t": 3.0, "v": -3}]},
-    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6], "curve": "smooth"}, {"t": 1.5, "v": [1, 0.6], "curve": "smooth"}, {"t": 1.75, "v": [1, 0.85], "curve": "smooth"}, {"t": 2.3, "v": [1, 0.85], "curve": "smooth"}, {"t": 2.42, "v": [1, 0.6], "curve": "smooth"}, {"t": 2.6, "v": [1, 0.6], "curve": "smooth"}, {"t": 3.0, "v": [1, 0.6]}]},
-    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6], "curve": "smooth"}, {"t": 1.5, "v": [1, 0.6], "curve": "smooth"}, {"t": 1.75, "v": [1, 0.85], "curve": "smooth"}, {"t": 2.3, "v": [1, 0.85], "curve": "smooth"}, {"t": 2.42, "v": [1, 0.6], "curve": "smooth"}, {"t": 2.6, "v": [1, 0.6], "curve": "smooth"}, {"t": 3.0, "v": [1, 0.6]}]},
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.6]}]},
     {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": -11, "curve": "smooth"}, {"t": 1.5, "v": -9, "curve": "smooth"}, {"t": 1.75, "v": 2, "curve": "smooth"}, {"t": 2.3, "v": 3, "curve": "smooth"}, {"t": 2.42, "v": -15, "curve": "smooth"}, {"t": 2.6, "v": -11, "curve": "smooth"}, {"t": 3.0, "v": -11}]},
     {"type": "bone", "bone": "head", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 1.5, "v": [0, 0], "curve": "smooth"}, {"t": 1.75, "v": [0, 0], "curve": "smooth"}, {"t": 2.3, "v": [0, 0], "curve": "smooth"}, {"t": 2.42, "v": [0, -6], "curve": "smooth"}, {"t": 2.6, "v": [0, 0], "curve": "smooth"}, {"t": 3.0, "v": [0, 0]}]},
     {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 1.5, "v": [0, 0], "curve": "smooth"}, {"t": 1.75, "v": [0, 0], "curve": "smooth"}, {"t": 2.3, "v": [0, 0], "curve": "smooth"}, {"t": 2.42, "v": [0, -8], "curve": "smooth"}, {"t": 2.6, "v": [0, 0], "curve": "smooth"}, {"t": 3.0, "v": [0, 0]}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "sulk"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_back"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_back"}]}
   ]
 }

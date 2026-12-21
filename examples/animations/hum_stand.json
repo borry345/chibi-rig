@@ -1,7 +1,7 @@
 {
   "format": "chibi-rig-animation",
   "version": 1,
-  "name": "hum2",
+  "name": "hum_stand",
   "duration": 2.0,
   "loop": true,
   "commonOff": ["blink"],

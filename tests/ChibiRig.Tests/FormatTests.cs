@@ -58,6 +58,20 @@ public class FormatTests
     }
 
     [Fact]
+    public void 뒤집어_그리는_그림을_쓰면_판_3으로_저장하고_다시_읽어요()
+    {
+        var c = CharacterIO.Parse(Sample);
+        Assert.False(c.Attachments["a"].Flip);
+        c.Attachments["a"].Flip = true;
+        string json = CharacterIO.ToJson(c);
+        Assert.Contains("\"version\": 3", json);
+        Assert.Contains("\"flip\": true", json);
+        var back = CharacterIO.Parse(json);
+        Assert.True(back.Attachments["a"].Flip);
+        Assert.False(back.Attachments["x"].Flip);
+    }
+
+    [Fact]
     public void 모르는_그림_종류는_건너뛰고_경고해요()
     {
         string json = Sample.Replace(

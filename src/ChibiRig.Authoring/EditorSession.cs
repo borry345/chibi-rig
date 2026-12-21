@@ -86,6 +86,8 @@ public sealed class EditorSession
     public bool Playing { get; private set; }
     public bool AutoKey { get; set; } = true;
     public bool ShowCommon { get; set; } = true;
+    /// <summary>미리보기의 깜빡임 방식. 앱이 고르는 값이라 캐릭터에는 저장하지 않아요. (DESIGN.md 21-3)</summary>
+    public BlinkStyle BlinkStyle { get; set; } = BlinkStyle.LidAndImage;
     public bool ShowBones { get; set; } = true;
     /// <summary>화면 1픽셀이 캔버스 좌표로 얼마인가(확대하면 작아져요). 손잡이·판정 크기에 써요.</summary>
     public float PixelSize { get; set; } = 1;
@@ -279,7 +281,7 @@ public sealed class EditorSession
             return setup;
         }
 
-        var player = new ChibiPlayer(c, Common) { CommonEnabled = ShowCommon };
+        var player = new ChibiPlayer(c, Common) { CommonEnabled = ShowCommon, BlinkStyle = BlinkStyle };
         if (Animation is { } anim) player.Play(anim);
         player.Seek(CommonClock, Time);
         foreach (var (swap, value) in _pendingSwaps)
@@ -666,7 +668,7 @@ public sealed class EditorSession
                 for (int x = 0; x < mask.Width; x += Cell)
                 {
                     if (!mask.Opaque(x, y)) continue;
-                    float qx = a.Rect.X + (x + 0.5f) * a.Rect.W / mask.Width - px, qy = a.Rect.Y + (y + 0.5f) * a.Rect.H / mask.Height - py;
+                    float qx = a.Rect.X + ((a.Flip ? mask.Width - 1 - x : x) + 0.5f) * a.Rect.W / mask.Width - px, qy = a.Rect.Y + (y + 0.5f) * a.Rect.H / mask.Height - py;
                     if (cells.Add(((int)MathF.Floor(qx / Cell), (int)MathF.Floor(qy / Cell)))) { sx += qx; sy += qy; }
                 }
         }
@@ -839,6 +841,84 @@ public sealed class EditorSession
         }
     }
 
+    /// <summary>지금 그려지는 순서(앞 → 뒤)의 칸 이름. 설정 모드는 캐릭터의 칸 순서, 애니메이트 모드는 지금 시각의 순서 키까지 넣은 것.</summary>
+    public List<string> OrderList()
+    {
+        var c = Character;
+        var pose = ChibiPose.Setup(c);
+        if (Mode == EditorMode.Animate && Animation != null)
+        {
+            var moves = new Dictionary<int, string>();
+            for (int i = 0; i < c.Slots.Count; i++)
+            {
+                string v = OrderValue(c.Slots[i].Name);
+                if (v != OrderTrack.Default) moves[i] = v;
+            }
+            pose.ApplyOrder(c, moves);
+        }
+        return pose.DrawOrder.Select(i => c.Slots[i].Name).ToList();
+    }
+
+    /// <summary>
+    /// 칸을 <see cref="OrderList"/> 의 index 번째 자리로 옮겨요(그 칸을 뺀 목록에서 센 자리. 0 = 맨 앞).
+    /// 설정 모드는 캐릭터의 칸 순서를, 애니메이트 모드는 지금 시각의 순서 키를 바꿔요(놓은 자리 바로 아래 칸의 above, 맨 아래면 back).
+    /// 이 칸이나 아래 칸에 붙어 있던 다른 칸들은 보이는 순서가 남게 바로 뒤 칸에 다시 붙여요. 되돌리기 한 번.
+    /// </summary>
+    public void MoveOrder(string slot, int index)
+    {
+        var list = OrderList();
+        int from = list.IndexOf(slot);
+        if (from < 0) return;
+        list.RemoveAt(from);
+        index = Math.Clamp(index, 0, list.Count);
+        if (index == from) return;
+        if (Mode == EditorMode.Setup)
+        {
+            Doc.MoveSlot(slot, index);
+            return;
+        }
+        if (AnimationName == null || Animation == null) return;
+        string? below = index < list.Count ? list[index] : null;
+        var values = list.ToDictionary(n => n, OrderValue);
+        list.Insert(index, slot);
+        Doc.BeginChange();
+        try
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                string x = list[i];
+                if (x == slot) continue;
+                string v = values[x];
+                bool follows = v == OrderTrack.AbovePrefix + slot;
+                bool shares = below != null && v == OrderTrack.AbovePrefix + below;
+                if (!follows && !shares) continue;
+                string value = i + 1 < list.Count ? OrderTrack.AbovePrefix + list[i + 1] : OrderTrack.Back;
+                if (value != v) Doc.SetOrderKey(AnimationName, x, KeyT, value);
+            }
+            Doc.SetOrderKey(AnimationName, slot, KeyT, below != null ? OrderTrack.AbovePrefix + below : OrderTrack.Back);
+        }
+        finally
+        {
+            Doc.EndChange();
+        }
+    }
+
+    /// <summary>지금 시각에 옮겨져 있는 칸을 모두 원래 자리로 돌려요(되돌리기 한 번).</summary>
+    public void ResetOrders()
+    {
+        if (Mode != EditorMode.Animate || AnimationName == null || Animation == null) return;
+        Doc.BeginChange();
+        try
+        {
+            foreach (var slot in Character.Slots)
+                if (OrderValue(slot.Name) != OrderTrack.Default) Doc.SetOrderKey(AnimationName, slot.Name, KeyT, OrderTrack.Default);
+        }
+        finally
+        {
+            Doc.EndChange();
+        }
+    }
+
     public void SelectKeys(IEnumerable<KeyRef> keys, bool add = false)
     {
         if (!add) _keys.Clear();
@@ -861,6 +941,25 @@ public sealed class EditorSession
         var moved = Doc.MoveKeys(AnimationName, old, delta);
         foreach (var k in moved) _keys.Add(k);
         Raise(SessionChange.Selection);
+    }
+
+    /// <summary>고른 키 가운데 가장 앞 키의 시각(고른 키가 없으면 null).</summary>
+    public float? SelectedKeyTime => _keys.Count > 0 ? _keys.Min(k => k.T) : null;
+
+    /// <summary>
+    /// 시각 칸에 숫자로 적은 시각(DESIGN.md 12.10). 고른 키가 있으면 가장 앞 키가 그 시각에 오게 고른 키를 같은 만큼 옮기고,
+    /// 없으면 시각만 옮겨요. 0.05초 눈금에 맞추지 않아요(0.001초까지).
+    /// </summary>
+    public void TypeTime(double t)
+    {
+        if (Animation is not { } a) return;
+        t = Math.Clamp(Math.Round(t, 3), 0, a.Duration);
+        if (SelectedKeyTime is { } first)
+        {
+            MoveSelectedKeys((float)(t - first));
+            t = SelectedKeyTime ?? t;
+        }
+        Scrub(t);
     }
 
     public void DeleteSelectedKeys()
@@ -1008,6 +1107,7 @@ public sealed class EditorSession
         if (a.Texture == null) return true;
         if (!_masks.TryGetValue(a.Texture, out var mask)) _masks[a.Texture] = mask = MeshAuthoring.AlphaMask.From(a.Texture);
         int ix = Math.Clamp((int)((baseX - r.X) / r.W * mask.Width), 0, mask.Width - 1);
+        if (a.Flip) ix = mask.Width - 1 - ix;
         int iy = Math.Clamp((int)((baseY - r.Y) / r.H * mask.Height), 0, mask.Height - 1);
         return mask.Alpha[iy * mask.Width + ix] > 16;
     }

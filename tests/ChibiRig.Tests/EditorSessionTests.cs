@@ -297,6 +297,21 @@ public class EditorSessionTests
         Assert.Equal(3, s.SelectedKeys.Count);
         Assert.Contains(new KeyRef(rot, 1.25f), s.SelectedKeys);
 
+        // 시각 칸에 숫자로 적기: 가장 앞 키가 그 시각에 오게 같이 옮기고(눈금에 안 맞춤), 시각도 따라가요
+        s.TypeTime(0.34);
+        Assert.Equal([0f, 0.34f, 0.84f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
+        Assert.Equal(0.34f, s.Animation!.FindSwapTrack("hand")!.Keys.Single().T);
+        Assert.Equal(0.34f, s.SelectedKeyTime);
+        Assert.Equal(0.34, s.Time, 3);
+        s.TypeTime(0.75);
+        s.Doc.Undo();
+        s.Doc.Undo();
+        s.ClearKeys();
+        s.TypeTime(0.123456); // 고른 키가 없으면 시각만
+        Assert.Equal(0.123, s.Time, 6);
+        Assert.Null(s.SelectedKeyTime);
+        s.SelectKeys([new KeyRef(rot, 0.75f), new KeyRef(rot, 1.25f), new KeyRef(TrackRef.OfSwap("hand"), 0.75f)]);
+
         s.MoveSelectedKeys(5); // 길이(2초)를 넘지 않게 막아요
         Assert.Equal([0f, 1.5f, 2f], s.Animation!.FindBoneTrack("head", BoneProp.Rotate)!.Keys.Select(k => k.T));
 
@@ -621,6 +636,48 @@ public class EditorSessionTests
     }
 
     [Fact]
+    public void 그리는_순서_목록에서_칸을_끌어_옮기면_지금_시각의_순서가_그대로_돼요()
+    {
+        var s = Session();
+        var n = s.OrderList();
+        string a = n[0], b = n[1], c = n[2];
+        s.SetMode(EditorMode.Animate);
+        s.SetTime(0.5);
+
+        s.MoveOrder(c, 0);                                     // 맨 앞으로: a 바로 앞
+        Assert.Equal([c, a, b], s.OrderList());
+        Assert.Equal("above:" + a, s.OrderValue(c));
+        Assert.Equal(KeyState.Keyed, s.OrderKeyState(c));
+
+        s.MoveOrder(b, 0);                                     // 옮겨진 c 의 앞으로(사슬)
+        Assert.Equal([b, c, a], s.OrderList());
+        Assert.Equal("above:" + c, s.OrderValue(b));
+
+        s.MoveOrder(c, 2);                                     // c 를 맨 뒤로: c 에 붙어 있던 b 는 제자리에 남아요
+        Assert.Equal([b, a, c], s.OrderList());
+        Assert.Equal(OrderTrack.Back, s.OrderValue(c));
+        Assert.Equal("above:" + a, s.OrderValue(b));
+        Assert.Equal([s.Character.SlotIndex(b), s.Character.SlotIndex(a), s.Character.SlotIndex(c)], s.CurrentPose().DrawOrder);
+
+        s.Doc.Undo();                                          // 되돌리기 한 번에 끌기 한 번
+        Assert.Equal([b, c, a], s.OrderList());
+
+        s.MoveOrder(b, 0);                                     // 같은 자리에 놓으면 아무 일도 없어요
+        Assert.Equal([b, c, a], s.OrderList());
+
+        s.SetTime(0);
+        Assert.Equal([a, b, c], s.OrderList());                // 키를 넣은 시각 전에는 원래 순서
+        s.SetTime(0.5);
+        s.ResetOrders();
+        Assert.Equal([a, b, c], s.OrderList());
+
+        s.SetMode(EditorMode.Setup);                           // 설정 모드에서는 캐릭터의 칸 순서를 바꿔요
+        s.MoveOrder(c, 0);
+        Assert.Equal([c, a, b], s.Character.Slots.Select(o => o.Name));
+        Assert.Equal([c, a, b], s.OrderList());
+    }
+
+    [Fact]
     public void 뼈와_자식_뼈의_그림을_한_번에_앞으로_올려요()
     {
         var s = Session();
@@ -807,7 +864,8 @@ public class EditorSessionTests
         var hand = c.Bones[c.BoneIndex("hand_l")];
         Assert.Equal("forearm_l", hand.Parent);
         Assert.Equal(50, hand.PivotX, 1);
-        Assert.InRange(hand.PivotY, 90, 96);                 // 손 그림이 시작되는 곳(손목)
+        // 손목 = 팔꿈치에서 정해진 거리(캔버스 1024 에서 77.5px). 손 그림이 어디서 시작하든(소매에 가려 손끝만 있어도) 같아요
+        Assert.Equal(50 + HandBones.ForearmLength * 120 / 1024, hand.PivotY, 1);
         Assert.Equal("hand_l", c.Attachments["hand_l"].Bone);
         Assert.Equal("hand_l", c.Attachments["hand_l/fist"].Bone);
         Assert.Equal("forearm_l", c.Attachments["forearm_l"].Bone);   // 팔은 그대로

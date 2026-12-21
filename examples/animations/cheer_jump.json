@@ -1,7 +1,7 @@
 {
   "format": "chibi-rig-animation",
   "version": 1,
-  "name": "cheer2",
+  "name": "cheer_jump",
   "duration": 1.2,
   "loop": true,
   "commonOff": ["blink"],
@@ -15,7 +15,10 @@
     {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.15, "v": -5, "curve": "smooth"}, {"t": 0.3, "v": -2, "curve": "smooth"}, {"t": 0.45, "v": -5, "curve": "smooth"}, {"t": 0.6, "v": 0, "curve": "smooth"}, {"t": 0.75, "v": 5, "curve": "smooth"}, {"t": 0.9, "v": 2, "curve": "smooth"}, {"t": 1.05, "v": 5, "curve": "smooth"}, {"t": 1.2, "v": 0}]},
     {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.15, "v": -5, "curve": "smooth"}, {"t": 0.3, "v": -2, "curve": "smooth"}, {"t": 0.45, "v": -5, "curve": "smooth"}, {"t": 0.6, "v": 0, "curve": "smooth"}, {"t": 0.75, "v": 5, "curve": "smooth"}, {"t": 0.9, "v": 2, "curve": "smooth"}, {"t": 1.05, "v": 5, "curve": "smooth"}, {"t": 1.2, "v": 0}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "pet"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_palm"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_palm"}]},
+    {"type": "order", "slot": "hand_r", "keys": [{"t": 0, "v": "front"}]},
+    {"type": "order", "slot": "forearm_r", "keys": [{"t": 0, "v": "front"}]},
+    {"type": "order", "slot": "cloth_lower_r", "keys": [{"t": 0, "v": "front"}]}
   ]
 }

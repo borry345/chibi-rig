@@ -42,7 +42,8 @@ public sealed class ChibiPose
 
     /// <summary>
     /// 칸 번호 → 순서 값(front · back · above:칸)을 받아 <see cref="DrawOrder"/> 를 다시 짜요.
-    /// 같은 곳으로 간 칸끼리는 원래 앞뒤를 지켜요. above 가 가리키는 칸이 없거나 그 칸도 above 로 옮겨졌으면 안 옮겨요.
+    /// 같은 곳으로 간 칸끼리는 원래 앞뒤를 지켜요. above 가 가리키는 칸이 없으면 안 옮겨요.
+    /// 가리키는 칸도 above 로 옮겨졌으면 그 칸이 간 자리를 따라가요(사슬). 서로 물고 도는 것은 안 옮겨요.
     /// </summary>
     public void ApplyOrder(ChibiCharacter c, IReadOnlyDictionary<int, string> moves)
     {
@@ -60,9 +61,23 @@ public sealed class ChibiPose
             else if (v.StartsWith(OrderTrack.AbovePrefix))
             {
                 int target = c.SlotIndex(v[OrderTrack.AbovePrefix.Length..]);
-                bool targetAnchored = target >= 0 && moves.TryGetValue(target, out string? tv) && tv.StartsWith(OrderTrack.AbovePrefix);
-                if (target >= 0 && target != i && !targetAnchored) anchors[i] = target;
+                if (target >= 0 && target != i) anchors[i] = target;
             }
+        }
+        // 서로 물고 도는 사슬(a → b → a)에 든 칸은 안 옮겨요.
+        if (anchors.Count > 1)
+        {
+            var looped = new List<int>();
+            foreach (int start in anchors.Keys)
+            {
+                int at = start;
+                for (int step = 0; step <= anchors.Count && anchors.TryGetValue(at, out int next); step++)
+                {
+                    at = next;
+                    if (at == start) { looped.Add(start); break; }
+                }
+            }
+            foreach (int i in looped) anchors.Remove(i);
         }
         if (front.Count + back.Count + anchors.Count == 0) return;
         var list = new List<int>(n);
@@ -70,8 +85,20 @@ public sealed class ChibiPose
         for (int i = 0; i < n; i++)
             if (!front.Contains(i) && !back.Contains(i) && !anchors.ContainsKey(i)) list.Add(i);
         list.AddRange(back);
-        for (int i = 0; i < n; i++)
-            if (anchors.TryGetValue(i, out int target)) list.Insert(list.IndexOf(target), i);
+        // 가리키는 칸이 이미 놓인 것부터 차례로 끼워요(사슬은 여러 번 돌아야 다 놓여요).
+        while (anchors.Count > 0)
+        {
+            int before = anchors.Count;
+            for (int i = 0; i < n; i++)
+            {
+                if (!anchors.TryGetValue(i, out int target)) continue;
+                int at = list.IndexOf(target);
+                if (at < 0) continue;
+                list.Insert(at, i);
+                anchors.Remove(i);
+            }
+            if (anchors.Count == before) break;
+        }
         list.CopyTo(DrawOrder);
     }
 }

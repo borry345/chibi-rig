@@ -20,7 +20,7 @@
     {"type": "bone", "bone": "body", "prop": "scale", "keys": [{"t": 0, "v": [1.04, 0.96], "curve": "smooth"}, {"t": 0.14, "v": [1, 1.01], "curve": "smooth"}, {"t": 0.28, "v": [1.04, 0.96], "curve": "smooth"}, {"t": 0.42, "v": [1, 1.01], "curve": "smooth"}, {"t": 0.56, "v": [1.04, 0.96]}]},
     {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 3, "curve": "smooth"}, {"t": 0.14, "v": 6, "curve": "smooth"}, {"t": 0.28, "v": 3, "curve": "smooth"}, {"t": 0.42, "v": 0, "curve": "smooth"}, {"t": 0.56, "v": 3}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "angry"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "fist_back"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "fist_back"}]}
   ]
 }

@@ -122,6 +122,7 @@ public static class CharacterIO
                 var a = new Attachment { Name = name, Type = type, Image = (string?)o["image"] ?? "" };
                 var r = o["rect"]!.AsArray();
                 a.Rect = new RectF((float)r[0]!, (float)r[1]!, (float)r[2]!, (float)r[3]!);
+                a.Flip = (bool?)o["flip"] ?? false;
                 if (type == Attachment.Region)
                 {
                     a.Bone = (string)o["bone"]!;
@@ -246,6 +247,7 @@ public static class CharacterIO
                 ["image"] = a.Image,
                 ["rect"] = new JsonArray(a.Rect.X, a.Rect.Y, a.Rect.W, a.Rect.H),
             };
+            if (a.Flip) o["flip"] = true;
             if (a.Type == Attachment.Region)
             {
                 o["bone"] = a.Bone;

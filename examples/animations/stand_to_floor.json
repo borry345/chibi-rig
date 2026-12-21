@@ -23,6 +23,10 @@
     {"type": "bone", "bone": "cloth_skirt_l_2", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": -6}]},
     {"type": "bone", "bone": "cloth_skirt_r_1", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": -14}]},
     {"type": "bone", "bone": "cloth_skirt_r_2", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": -8}]},
-    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": -44}]}
+    {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.7, "v": -44}]},
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 1], "curve": "smooth"}, {"t": 0.7, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 1], "curve": "smooth"}, {"t": 0.7, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "iris_l", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.7, "v": [5, 6]}]},
+    {"type": "bone", "bone": "iris_r", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.7, "v": [5, 6]}]}
   ]
 }

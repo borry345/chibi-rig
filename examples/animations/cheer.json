@@ -12,7 +12,10 @@
     {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": 0, "curve": "smooth"}, {"t": 0.3, "v": -84, "curve": "smooth"}, {"t": 0.5, "v": -96, "curve": "smooth"}, {"t": 0.75, "v": -84, "curve": "smooth"}, {"t": 0.95, "v": -96, "curve": "smooth"}, {"t": 1.2, "v": -84, "curve": "smooth"}, {"t": 1.4, "v": -84, "curve": "smooth"}, {"t": 1.8, "v": 0}]},
     {"type": "bone", "bone": "root", "prop": "translate", "keys": [{"t": 0, "v": [0, 0], "curve": "smooth"}, {"t": 0.3, "v": [0, 0], "curve": "smooth"}, {"t": 0.5, "v": [0, -12], "curve": "smooth"}, {"t": 0.75, "v": [0, 0], "curve": "smooth"}, {"t": 0.95, "v": [0, -12], "curve": "smooth"}, {"t": 1.2, "v": [0, 0], "curve": "smooth"}, {"t": 1.4, "v": [0, 0], "curve": "smooth"}, {"t": 1.8, "v": [0, 0]}]},
     {"type": "swap", "swap": "face", "keys": [{"t": 0, "v": "default"}, {"t": 0.2, "v": "smile"}, {"t": 1.6, "v": "default"}]},
-    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "fist"}, {"t": 1.65, "v": "default"}]},
-    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "fist"}, {"t": 1.65, "v": "default"}]}
+    {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "fist_palm"}, {"t": 1.65, "v": "default"}]},
+    {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "fist_palm"}, {"t": 1.65, "v": "default"}]},
+    {"type": "order", "slot": "hand_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "front"}, {"t": 1.65, "v": "default"}]},
+    {"type": "order", "slot": "forearm_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "front"}, {"t": 1.65, "v": "default"}]},
+    {"type": "order", "slot": "cloth_lower_r", "keys": [{"t": 0, "v": "default"}, {"t": 0.15, "v": "front"}, {"t": 1.65, "v": "default"}]}
   ]
 }

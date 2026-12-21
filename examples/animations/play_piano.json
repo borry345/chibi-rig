@@ -22,6 +22,10 @@
     {"type": "bone", "bone": "forearm_r", "prop": "rotate", "keys": [{"t": 0, "v": -44, "curve": "smooth"}, {"t": 0.4, "v": -28, "curve": "smooth"}, {"t": 0.8, "v": -44}]},
     {"type": "bone", "bone": "body", "prop": "rotate", "keys": [{"t": 0, "v": 5, "curve": "smooth"}, {"t": 0.4, "v": 2, "curve": "smooth"}, {"t": 0.8, "v": 5}]},
     {"type": "bone", "bone": "head", "prop": "rotate", "keys": [{"t": 0, "v": 4, "curve": "smooth"}, {"t": 0.4, "v": -1, "curve": "smooth"}, {"t": 0.8, "v": 4}]},
+    {"type": "bone", "bone": "eyelid_l", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "eyelid_r", "prop": "scale", "keys": [{"t": 0, "v": [1, 0.85]}]},
+    {"type": "bone", "bone": "iris_l", "prop": "translate", "keys": [{"t": 0, "v": [6, 6], "curve": "smooth"}, {"t": 0.4, "v": [3, 6], "curve": "smooth"}, {"t": 0.8, "v": [6, 6]}]},
+    {"type": "bone", "bone": "iris_r", "prop": "translate", "keys": [{"t": 0, "v": [6, 6], "curve": "smooth"}, {"t": 0.4, "v": [3, 6], "curve": "smooth"}, {"t": 0.8, "v": [6, 6]}]},
     {"type": "swap", "swap": "hand_l", "keys": [{"t": 0, "v": "open"}]},
     {"type": "swap", "swap": "hand_r", "keys": [{"t": 0, "v": "open"}]}
   ]

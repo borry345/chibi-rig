@@ -35,6 +35,12 @@ public sealed class DockArea : Grid
     /// <summary>"패널을 반대쪽으로" 단추를 눌렀어요.</summary>
     public event Action? SideToggleRequested;
 
+    /// <summary>탭 배치를 다시 그렸어요(보이는 탭이 바뀌었을 수 있어요).</summary>
+    public event Action? Applied;
+
+    /// <summary>그 탭이 지금 보이는 탭인지.</summary>
+    public bool IsActive(string id) => Layout.ActiveTop == id || Layout.ActiveBottom == id;
+
     private readonly Border[] _hosts = new Border[2];
     private readonly WrapPanel[] _strips = new WrapPanel[2];
     private readonly DockPanel[] _groups = new DockPanel[2];
@@ -161,6 +167,7 @@ public sealed class DockArea : Grid
         }
         _splitter.Visibility = both ? Visibility.Visible : Visibility.Collapsed;
         RowDefinitions[1].Height = new GridLength(both ? 5 : 0);
+        Applied?.Invoke();
     }
 
     // ───────────────────────── 탭 끌기 ─────────────────────────

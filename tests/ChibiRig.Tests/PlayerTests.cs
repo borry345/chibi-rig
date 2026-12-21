@@ -394,7 +394,11 @@ public class PlayerTests
         Assert.Equal([0, 3, 4, 1, 2], Order((3, "above:b"), (4, "above:b")));
         Assert.Equal([4, 1, 0, 2, 3], Order((0, "above:c"), (4, "front")));
         Assert.Equal([0, 1, 2, 3, 4], Order((0, "above:zzz"), (1, "above:b")));  // 없는 칸·자기 자신
-        Assert.Equal([0, 2, 1, 3, 4], Order((1, "above:d"), (2, "above:b")));    // b 가 옮겨지는 중이라 c 는 제자리
+        Assert.Equal([0, 2, 1, 3, 4], Order((1, "above:d"), (2, "above:b")));    // 사슬: c 는 옮겨진 b 의 바로 앞
+        Assert.Equal([2, 3, 0, 1, 4], Order((0, "above:b"), (3, "above:a"), (2, "above:d")));   // 사슬 셋: c, d, a, b
+        Assert.Equal([1, 4, 0, 2, 3], Order((4, "above:a"), (1, "above:e")));    // e 가 a 앞으로, b 가 그 e 앞으로
+        Assert.Equal([0, 1, 2, 3, 4], Order((0, "above:b"), (1, "above:a")));    // 서로 물고 돌면 안 옮김
+        Assert.Equal([0, 4, 1, 2, 3], Order((1, "above:c"), (2, "above:b"), (4, "above:b")));   // b ↔ c 는 그대로, e 만 b 앞으로
     }
 
     /// <summary>눈 둘·입·홍조(평소 빈 칸)가 있는 얼굴. 표정: default, smile(눈·입·홍조), oh(입만), calm(눈만).</summary>

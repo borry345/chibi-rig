@@ -158,7 +158,14 @@ public static class ChibiRenderer
         var pts = DeformedPoints(c, a, skin);
         var m = a.Compiled;
         if (m == null) return null;
-        m.Shader ??= a.Texture.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Sampling);
+        // rect 의 크기가 그림 파일의 크기와 다르면 그림을 rect 에 맞춰 늘리거나 줄여요(한 그림을 여러 크기로 나눠 쓰기).
+        // flip 이면 rect 안에서 좌우로 뒤집어요.
+        if (m.Shader == null)
+        {
+            float sx = a.Rect.W / a.Texture.Width, sy = a.Rect.H / a.Texture.Height;
+            var local = a.Flip ? new SKMatrix(-sx, 0, a.Rect.W, 0, sy, 0, 0, 0, 1) : SKMatrix.CreateScale(sx, sy);
+            m.Shader = a.Texture.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, Sampling, local);
+        }
         return (m, pts);
     }
 

@@ -155,4 +155,40 @@ public class RenderTests
         using var bmp = Render(c, pose);
         Assert.Equal(0, bmp.GetPixel(35, 26).Alpha);
     }
+
+    /// <summary>왼쪽 반은 초록, 오른쪽 반은 노랑인 작은 그림(4×2)을 arm 에 끼워요. rect 는 16×6 그대로예요.</summary>
+    private static ChibiCharacter TwoToneArm(bool flip)
+    {
+        var c = TestArt.TinyCharacter();
+        using var bmp = new SKBitmap(new SKImageInfo(4, 2, SKColorType.Rgba8888, SKAlphaType.Premul));
+        bmp.Erase(SKColors.Lime);
+        for (int y = 0; y < 2; y++)
+            for (int x = 2; x < 4; x++)
+                bmp.SetPixel(x, y, SKColors.Yellow);
+        var a = c.Attachments["arm"];
+        a.Texture = SKImage.FromBitmap(bmp);
+        a.Flip = flip;
+        a.Invalidate();
+        return c;
+    }
+
+    [Fact]
+    public void rect_크기가_그림과_다르면_rect_에_맞춰_늘려요()
+    {
+        var c = TwoToneArm(flip: false);
+        using var bmp = Render(c, ChibiPose.Setup(c));
+        Assert.Equal(SKColors.Lime, bmp.GetPixel(42, 26));      // 왼쪽 반
+        Assert.Equal(SKColors.Yellow, bmp.GetPixel(53, 26));    // 오른쪽 반 (늘리지 않으면 그림 밖)
+        Assert.Equal(SKColors.Yellow, bmp.GetPixel(53, 29));    // 아래쪽까지
+    }
+
+    [Fact]
+    public void flip_이면_rect_안에서_좌우로_뒤집어_그려요()
+    {
+        var c = TwoToneArm(flip: true);
+        using var bmp = Render(c, ChibiPose.Setup(c));
+        Assert.Equal(SKColors.Yellow, bmp.GetPixel(42, 26));
+        Assert.Equal(SKColors.Lime, bmp.GetPixel(53, 26));
+        Assert.Equal(SKColors.Red, bmp.GetPixel(39, 26));       // rect 밖(body)은 그대로
+    }
 }

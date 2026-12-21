@@ -55,7 +55,11 @@ def main(src, dst):
                         a = att[name]
                         if a["type"] != "region":
                             raise SystemExit(f"{name}: 메시 그림은 공용으로 못 넣어요.")
-                        images[name] = {"file": name + ".png", "rect": a["rect"], "slot": slot}
+                        # 그림 파일은 여러 붙임이 같이 쓸 수 있어요(같은 그림을 자리·크기만 달리해서).
+                        file = a["image"].removeprefix("images/")
+                        images[name] = {"file": file, "rect": a["rect"], "slot": slot}
+                        if a.get("flip"):
+                            images[name]["flip"] = True   # 좌우로 뒤집어 그리는 그림(반대쪽 손)
             values[value] = out
         swaps[group] = values
 
@@ -68,7 +72,7 @@ def main(src, dst):
     with open(os.path.join(dst, "parts.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump({"anchors": anchors, "images": images, "swaps": swaps}, f, ensure_ascii=False, indent=1)
         f.write("\n")
-    print(f"그림 {len(images)}장, 묶음 {', '.join(f'{g} {len(v)}' for g, v in swaps.items())} → {dst}")
+    print(f"그림 {len({i["file"] for i in images.values()})}장(붙임 {len(images)}개), 묶음 {', '.join(f'{g} {len(v)}' for g, v in swaps.items())} → {dst}")
 
 
 if __name__ == "__main__":

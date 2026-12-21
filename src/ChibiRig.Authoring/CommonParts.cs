@@ -20,7 +20,7 @@ public static partial class CommonParts
     /// <summary>넣은 값 수(묶음마다 더한 값), 만든 그림 수, 건너뛴 까닭.</summary>
     public sealed record Result(int Values, int Images, IReadOnlyList<string> Skipped);
 
-    private sealed record Image(string File, RectF Rect, string Slot);
+    private sealed record Image(string File, RectF Rect, string Slot, bool Flip);
 
     private sealed class Manifest
     {
@@ -58,7 +58,7 @@ public static partial class CommonParts
         foreach (var (name, node) in root["images"]!.AsObject())
         {
             var r = node!["rect"]!;
-            m.Images[name] = new Image((string)node["file"]!, new RectF((float)r[0]!, (float)r[1]!, (float)r[2]!, (float)r[3]!), (string)node["slot"]!);
+            m.Images[name] = new Image((string)node["file"]!, new RectF((float)r[0]!, (float)r[1]!, (float)r[2]!, (float)r[3]!), (string)node["slot"]!, (bool?)node["flip"] ?? false);
         }
         foreach (var (group, values) in root["swaps"]!.AsObject())
         {
@@ -258,11 +258,13 @@ public static partial class CommonParts
             if (File.Exists(ownFile)) png = Tint(png, ownFile);
         }
 
-        string image = $"images/{name}.png";
+        // 파일 이름은 공용 묶음의 것을 따라요. 여러 그림이 한 파일을 같이 쓰면(크기만 다르게, 좌우로 뒤집어) 캐릭터에도 파일이 하나만 생겨요.
+        string stem = info.File[..^4];
+        string image = $"images/{stem}.png";
         string Full(string rel) => Path.Combine(folder, rel.Replace('/', Path.DirectorySeparatorChar));
         // 같은 내용의 파일이 이미 있으면(되돌린 뒤 다시 넣을 때) 그대로 쓰고, 다른 파일이면 덮어쓰지 않고 ~2, ~3 을 붙여요.
         for (int n = 2; File.Exists(Full(image)) && !File.ReadAllBytes(Full(image)).AsSpan().SequenceEqual(png); n++)
-            image = $"images/{name}~{n}.png";
+            image = $"images/{stem}~{n}.png";
         string path = Full(image);
         if (!File.Exists(path))
         {
@@ -272,7 +274,7 @@ public static partial class CommonParts
         using var bmp = SKBitmap.Decode(png) ?? throw new InvalidDataException($"공용 그림을 읽지 못했어요: {info.File}");
         c.Attachments[name] = new Attachment
         {
-            Name = name, Type = Attachment.Region, Image = image, Bone = bone,
+            Name = name, Type = Attachment.Region, Image = image, Bone = bone, Flip = info.Flip,
             Rect = new RectF(info.Rect.X + dx, info.Rect.Y + dy, info.Rect.W, info.Rect.H),
             Texture = SKImage.FromBitmap(bmp),
         };

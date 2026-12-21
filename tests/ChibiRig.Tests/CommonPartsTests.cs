@@ -50,10 +50,11 @@ public class CommonPartsTests
     public void 공용_표정과_손이_들어_있어요()
     {
         Assert.Equal(13, CommonParts.Values["face"].Count);
-        Assert.Equal(5, CommonParts.Values["hand_l"].Count);
-        Assert.Equal(6, CommonParts.Values["hand_r"].Count);
+        Assert.Equal(12, CommonParts.Values["hand_l"].Count);
+        Assert.Equal(12, CommonParts.Values["hand_r"].Count);
         Assert.Contains("smile", CommonParts.Values["face"]);
-        Assert.Contains("fist", CommonParts.Values["hand_l"]);
+        Assert.Contains("fist_palm", CommonParts.Values["hand_l"]);
+        Assert.Contains("fist_back", CommonParts.Values["hand_l"]);
         Assert.DoesNotContain("default", CommonParts.Values["face"]);
         Assert.True(CommonParts.ImageCount > 40);
     }
@@ -65,7 +66,7 @@ public class CommonPartsTests
         var r = doc.AddCommonParts();
         var c = doc.Character;
 
-        Assert.Equal(13 + 5, r.Values);
+        Assert.Equal(13 + 12, r.Values);
         Assert.Single(r.Skipped);                                   // 오른손은 칸이 없어서 건너뜀
         Assert.Contains("hand_r", r.Skipped[0]);
         Assert.False(c.Swaps.ContainsKey("hand_r"));
@@ -78,7 +79,7 @@ public class CommonPartsTests
         Assert.Equal("irides_2_l", face["ah"]["irides_2_l"]);       // 입만 바뀌는 표정은 눈이 그대로
         Assert.Equal("eyelash_l", face["ah"]["eyelash_l"]);
         Assert.Equal("face/ah/mouth", face["ah"]["mouth"]);
-        Assert.Equal("hand_l/fist", c.Swaps["hand_l"]["fist"]["hand_l"]);
+        Assert.Equal("hand_l/fist_palm", c.Swaps["hand_l"]["fist_palm"]["hand_l"]);
         Assert.Equal("hand_l", c.Swaps["hand_l"]["default"]["hand_l"]);
 
         // 덧붙는 표시의 칸: anger 는 맨 앞, 나머지는 face 바로 앞에 sweat · tears · blush
@@ -96,7 +97,7 @@ public class CommonPartsTests
         foreach (var a in c.Attachments.Values) Assert.True(File.Exists(Path.Combine(dir, a.Image)), a.Image);
         Assert.Equal("head", c.Attachments["face/smile/mouth"].Bone);
         Assert.Equal("head", c.Attachments["face/smile/blush"].Bone);
-        Assert.Equal("hand_l", c.Attachments["hand_l/fist"].Bone);
+        Assert.Equal("hand_l", c.Attachments["hand_l/fist_palm"].Bone);
     }
 
     [Fact]
@@ -106,14 +107,14 @@ public class CommonPartsTests
         doc.AddCommonParts();
         var c = doc.Character;
         // 두 캐릭터에서 (그림 가운데 − 기준 자리)가 같아야 해요. 미쿠 값: 웃는 입 (538,415,33,29) 기준 (551.5,438),
-        // 주먹 (384,609,63,62) 기준 (423.8,620.8). 옮기는 양은 픽셀로 반올림해요.
+        // 주먹 (372,608,71,53) 기준 (423.8,620.8). 옮기는 양은 픽셀로 반올림해요.
         var mouth = c.Attachments["face/smile/mouth"].Rect;
         Assert.Equal(538 + MathF.Round(200 - 551.5f), mouth.X);
         Assert.Equal(415 + MathF.Round(215 - 438f), mouth.Y);
         Assert.Equal(33, mouth.W);
-        var fist = c.Attachments["hand_l/fist"].Rect;
-        Assert.Equal(384 + MathF.Round(90 - 423.8f), fist.X);
-        Assert.Equal(609 + MathF.Round(300 - 620.8f), fist.Y);
+        var fist = c.Attachments["hand_l/fist_palm"].Rect;
+        Assert.Equal(372 + MathF.Round(90 - 423.8f), fist.X);
+        Assert.Equal(608 + MathF.Round(300 - 620.8f), fist.Y);
         // 눈은 그쪽 흰자 가운데 기준: 미쿠 (498.5, 387.5) → 여기 (160, 170)
         var lash = c.Attachments["face/calm/eyelash_l"].Rect;
         Assert.Equal(462 + MathF.Round(160 - 498.5f), lash.X);
@@ -153,13 +154,13 @@ public class CommonPartsTests
         c.Swaps["hand_l"] = new()
         {
             ["default"] = new() { ["hand_l"] = "hand_l" },
-            ["fist"] = new() { ["hand_l"] = "mine" },
+            ["fist_palm"] = new() { ["hand_l"] = "mine" },
         };
 
         var r = doc.AddCommonParts();
-        Assert.Equal(13 + 4, r.Values);
-        Assert.Equal("mine", c.Swaps["hand_l"]["fist"]["hand_l"]);
-        Assert.False(c.Attachments.ContainsKey("hand_l/fist"));
+        Assert.Equal(13 + 11, r.Values);
+        Assert.Equal("mine", c.Swaps["hand_l"]["fist_palm"]["hand_l"]);
+        Assert.False(c.Attachments.ContainsKey("hand_l/fist_palm"));
         Assert.Equal("hand_l/open", c.Swaps["hand_l"]["open"]["hand_l"]);
 
         int undo = 0;
@@ -186,7 +187,7 @@ public class CommonPartsTests
     {
         var doc = Doc(out _, face: false);
         var r = doc.AddCommonParts();
-        Assert.Equal(5, r.Values);
+        Assert.Equal(12, r.Values);
         Assert.False(doc.Character.Swaps.ContainsKey("face"));
         Assert.Contains(r.Skipped, s => s.Contains("표정") && s.Contains("mouth"));
     }
